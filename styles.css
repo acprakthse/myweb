@@ -316,6 +316,10 @@ img, canvas, svg { display: block; max-width: 100%; }
   background-size: 100% 1px, 1px calc(100% - 11px), calc(100% - 11px) 1px, 1px 100%, 11px 11px;
   background-position: left top, right top, left bottom, left top, right bottom;
   background-repeat: no-repeat;
+  /* Lines must be measured from the border box (same reference as the
+     clip-path); the default padding box is inset 1px by the transparent
+     border, which left gaps where the edges meet the diagonal. */
+  background-origin: border-box;
 }
 .btn-ghost:hover { border-color: transparent; color: #ffffff; background-color: var(--blue); transform: translateY(-2px); }
 /* On the blue hero the ghost button is white-on-transparent instead */
