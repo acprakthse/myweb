@@ -117,9 +117,9 @@ img, canvas, svg { display: block; max-width: 100%; }
 
 .nav-logo-wrap {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 0.2rem; border-radius: 7px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  padding: 0; border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
   transition: background 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease;
 }
 .nav.scrolled .nav-logo-wrap {
@@ -299,10 +299,31 @@ img, canvas, svg { display: block; max-width: 100%; }
 }
 .btn-primary { background: var(--yellow); color: #111111; box-shadow: 0 4px 16px rgba(13, 66, 120, 0.24); }
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(13, 66, 120, 0.32); background: var(--yellow-dark); }
-.btn-ghost { border-color: var(--blue); color: var(--blue); background: #ffffff; }
-.btn-ghost:hover { border-color: var(--blue); color: #ffffff; background: var(--blue); transform: translateY(-2px); }
-.hero .btn-ghost { border-color: rgba(255, 255, 255, 0.85); color: #ffffff; background: rgba(255, 255, 255, 0.06); }
-.hero .btn-ghost:hover { border-color: #ffffff; color: var(--blue); background: #ffffff; }
+/* Ghost buttons draw their outline with layered backgrounds instead of
+   `border`: the chamfered clip-path would cut the border off at the
+   diagonal corner. The five layers trace the top, right, bottom, left
+   edges plus the 11px diagonal, so the line is complete all around. */
+.btn-ghost {
+  --ghost-line: var(--blue);
+  border-color: transparent; color: var(--blue);
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(var(--ghost-line), var(--ghost-line)),
+    linear-gradient(var(--ghost-line), var(--ghost-line)),
+    linear-gradient(var(--ghost-line), var(--ghost-line)),
+    linear-gradient(var(--ghost-line), var(--ghost-line)),
+    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ghost-line) calc(50% - 1px), var(--ghost-line) calc(50% + 1px), transparent calc(50% + 1px));
+  background-size: 100% 1px, 1px calc(100% - 11px), calc(100% - 11px) 1px, 1px 100%, 11px 11px;
+  background-position: left top, right top, left bottom, left top, right bottom;
+  background-repeat: no-repeat;
+}
+.btn-ghost:hover { border-color: transparent; color: #ffffff; background-color: var(--blue); transform: translateY(-2px); }
+/* On the blue hero the ghost button is white-on-transparent instead */
+.hero .btn-ghost {
+  --ghost-line: rgba(255, 255, 255, 0.85);
+  color: #ffffff; background-color: rgba(255, 255, 255, 0.06);
+}
+.hero .btn-ghost:hover { border-color: transparent; color: var(--blue); background-color: #ffffff; }
 
 .scroll-hint {
   position: absolute; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
