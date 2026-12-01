@@ -312,7 +312,7 @@ img, canvas, svg { display: block; max-width: 100%; }
     linear-gradient(var(--ghost-line), var(--ghost-line)),
     linear-gradient(var(--ghost-line), var(--ghost-line)),
     linear-gradient(var(--ghost-line), var(--ghost-line)),
-    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ghost-line) calc(50% - 1px), var(--ghost-line) calc(50% + 1px), transparent calc(50% + 1px));
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ghost-line) calc(50% - 1px), var(--ghost-line) calc(50% + 1px), transparent calc(50% + 1px));
   background-size: 100% 1px, 1px calc(100% - 11px), calc(100% - 11px) 1px, 1px 100%, 11px 11px;
   background-position: left top, right top, left bottom, left top, right bottom;
   background-repeat: no-repeat;
