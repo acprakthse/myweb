@@ -12,13 +12,13 @@
         --blue: #2071b5;
         --ink: #1b1e22;
         --muted: #5b626b;
-        --panel: rgba(252, 251, 248, .95);
+        --panel: rgba(252, 251, 248, .76);
         --border: rgba(27, 30, 34, .14);
         --mono: "IBM Plex Mono", Consolas, monospace;
       }
       * { box-sizing: border-box; }
       body {
-        margin: 0; min-height: 100vh; height: 100dvh; display: grid;
+        margin: 0; height: 100vh; height: 100dvh; display: grid; overflow: hidden; isolation: isolate;
         grid-template-rows: auto minmax(0, 1fr) auto;
         color: var(--ink); background: #a9adb3;
         font: 1rem/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -26,14 +26,16 @@
       }
       .panel, .hud-group {
         background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+        backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
         box-shadow: 0 6px 20px rgba(20, 26, 34, .10);
       }
       #hud-top {
-        padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+        padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+        pointer-events: none;
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
       }
       .hud-group, .playback, .lang-switch, .speed { display: flex; align-items: center; gap: 5px; }
-      .hud-group { padding: 5px 7px; }
+      .hud-group { padding: 5px 7px; pointer-events: auto; }
       .home-link { color: var(--blue); font-size: .8rem; font-weight: 700; text-decoration: none; white-space: nowrap; padding: 5px; }
       .home-link:hover { text-decoration: underline; }
       h1 { font-size: .94rem; line-height: 1.3; margin: 0; padding: 3px 6px 3px 12px; border-left: 1px solid var(--border); }
@@ -50,21 +52,23 @@
       .lang-switch { padding-left: 7px; margin-left: 2px; border-left: 1px solid var(--border); }
       .lang-switch button { padding-inline: 7px; }
 
-      #viewer { position: relative; min-height: 0; display: grid; place-items: center; container-type: size; }
-      #scene-wrap {
-        position: relative; width: min(100cqw, 177.78cqh); height: min(100cqh, 56.25cqw);
-        overflow: hidden; background: #b4b8bd; box-shadow: 0 12px 36px rgba(15, 20, 28, .18);
-      }
+      #viewer { min-height: 0; pointer-events: none; }
+      #scene-wrap { position: fixed; inset: 0; z-index: -1; pointer-events: auto; overflow: hidden; background: #b4b8bd; }
+      button[hidden] { display: none; }
       #scene-wrap canvas { display: block; cursor: grab; touch-action: none; }
       #scene-wrap canvas:active { cursor: grabbing; }
       #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
       .lbl {
+        pointer-events: none;
         padding: 3px 7px; border-left: 2px solid var(--blue); border-radius: 2px;
         background: var(--panel); color: var(--ink); white-space: nowrap;
         font-size: .72rem; font-weight: 700; line-height: 1.25; box-shadow: 0 2px 5px #1b1e2214;
       }
       .lbl small { display: block; color: var(--muted); font: .64rem/1.3 var(--mono); }
-      #title-card { position: absolute; z-index: 1; left: 16px; top: 4px; width: 228px; padding: 12px 14px; }
+      #title-card {
+        width: min(240px, calc(100% - 24px)); max-height: 100%; overflow-y: auto; pointer-events: auto;
+        margin-left: max(12px, env(safe-area-inset-left)); padding: 8px 12px;
+      }
       #title-card summary { font-size: .83rem; font-weight: 700; cursor: pointer; color: #134e80; }
       #hud-sub, #step-desc { margin: 7px 0 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
       #stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
@@ -76,12 +80,20 @@
       .fdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
       #deck {
-        width: min(1040px, calc(100% - 28px)); margin: 10px auto max(12px, env(safe-area-inset-bottom));
+        width: min(1040px, calc(100% - 24px)); margin: 6px auto max(10px, env(safe-area-inset-bottom)); pointer-events: none;
         display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px;
       }
-      #step-card { padding: 10px 16px; }
+      #deck > .panel { pointer-events: auto; }
+      #step-card {
+        width: min(62ch, 100%); padding: 8px 14px; background: rgba(252, 251, 248, .64);
+        max-height: 26dvh; overflow-y: auto;
+      }
+      #step-card summary { cursor: pointer; color: var(--blue); }
+      #step-title { color: var(--ink); font-weight: 700; }
+      #step-no { margin-right: 5px; }
+      #step-desc { color: #303944; }
+
       .step-no { color: var(--blue); font: 600 .7rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
-      h2 { margin: 3px 0 0; font-size: 1.04rem; line-height: 1.3; }
       #step-desc { margin-top: 4px; }
       #steps, .player-bar { display: flex; align-items: center; gap: 6px; }
       #steps { overflow-x: auto; padding: 4px; min-width: 0; }
@@ -95,32 +107,34 @@
       .speed output { color: var(--ink); min-width: 4ch; font: .75rem var(--mono); }
       #hint { margin: 0; color: var(--muted); font-size: .76rem; }
       #err { display: none; position: fixed; z-index: 5; inset: auto 12px 12px; padding: 12px; background: #7f1d1d; color: white; border-radius: 8px; }
-      @media (max-width: 820px), (max-height: 590px) {
-        body { display: flex; flex-direction: column; height: auto; }
-        #hud-top { align-items: flex-start; flex-wrap: wrap; padding: 8px; }
-        .hud-group { flex-wrap: wrap; }
-        #viewer { display: flex; flex-direction: column; align-items: stretch; container-type: normal; }
-        #scene-wrap { width: 100%; height: clamp(300px, 53dvh, 600px); }
-        #title-card { position: static; width: auto; margin: 8px 8px 0; padding: 8px 12px; }
-        #stats { grid-template-columns: repeat(4, 1fr); }
-        .fluid-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; }
-        #deck { width: calc(100% - 16px); margin-top: 8px; }
-        #steps { max-width: 100%; }
-        #step-card { padding: 10px 12px; }
-        .step-btn, button { min-height: 38px; }
+      @media (max-width: 870px) {
+        #hud-top { flex-wrap: wrap; gap: 4px; }
+        #step-card { padding: 6px 10px; }
+        #hint { display: none; }
       }
-      @media (max-width: 520px) {
-        #hud-top { display: grid; grid-template-columns: minmax(0, 1fr); }
-        #steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .step-btn { justify-content: flex-start; text-align: left; }
-        #hud-top .hud-group:first-child { display: grid; gap: 0; justify-items: start; }
-        h1 { padding: 0 5px 5px; border: 0; }
-        #controls { justify-content: space-between; gap: 2px; }
+      @media (max-width: 600px) {
+        #hud-top { align-content: start; }
+        .hud-group { min-width: 0; }
+        h1 { font-size: .83rem; }
+        .home-link { font-size: .74rem; }
+        #controls { flex-wrap: wrap; gap: 3px; }
         #controls button { padding-inline: 6px; }
         .lang-switch { padding-left: 4px; }
+        #deck { width: calc(100% - 16px); gap: 4px; }
+        #step-card { font-size: .9rem; }
+        #step-desc { font-size: .875rem; }
+        #steps { display: grid; grid-template-columns: auto repeat(5, 1fr); }
+        .step-btn:not([data-step="0"]) .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .step-btn .n { font-size: .85rem; }
+        .playback { flex-wrap: wrap; gap: 4px; }
+        .speed { padding-left: 0; }
+        .speed input { width: 56px; }
         .lbl[data-key="heliostat"] { translate: -75% 0; }
-        #hint { display: none; }
-        .playback { flex-wrap: wrap; }
+      }
+      @media (max-height: 480px) {
+        #deck { gap: 3px; margin-bottom: max(4px, env(safe-area-inset-bottom)); }
+        #step-card { max-height: 21dvh; }
+        #step-desc { font-size: .83rem; }
       }
     </style>
   </head>
@@ -134,6 +148,9 @@
         <button class="btn" id="btn-labels" aria-pressed="true">Labels</button>
         <button class="btn" id="btn-beams" aria-pressed="true">Beams</button>
         <button class="btn" id="btn-orbit" aria-pressed="false">Orbit Camera</button>
+        <button type="button" id="btn-fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg>
+        </button>
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-en" aria-pressed="true">EN</button>
           <button type="button" id="lang-id" aria-pressed="false">ID</button>
@@ -155,8 +172,8 @@
           <div class="stat"><div class="k" id="lbl-st-helio">Active heliostats</div><div class="v"><span id="st-helio">—</span></div></div>
         </div>
         <div class="fluid-legend" aria-label="Fluid loop color legend">
-          <span><i class="fdot" style="background:#ff4d1a;box-shadow:0 0 6px #ff5a1f"></i><em id="leg-hot" style="font-style:normal">Hot Salt (565 °C)</em></span>
-          <span><i class="fdot" style="background:#29b6f6;box-shadow:0 0 6px #29b6f6"></i><em id="leg-cold" style="font-style:normal">Cold Salt (290 °C)</em></span>
+          <span><i class="fdot" style="background:#ff4d1a;box-shadow:0 0 6px #ff5a1f"></i><em id="leg-hot" style="font-style:normal">Hot salt · receiver to tank (565 °C)</em></span>
+          <span><i class="fdot" style="background:#29b6f6;box-shadow:0 0 6px #29b6f6"></i><em id="leg-cold" style="font-style:normal">Cold salt · tank to receiver (290 °C)</em></span>
           <span><i class="fdot" style="background:#f8fafc;border:1px solid #94a3b8;box-shadow:0 0 6px #e0f2fe"></i><em id="leg-steam" style="font-style:normal">Steam → Turbine</em></span>
           <span><i class="fdot" style="background:#0284c7"></i><em id="leg-water" style="font-style:normal">Feedwater Return</em></span>
         </div>
@@ -164,11 +181,10 @@
     </main>
 
     <div id="deck">
-      <section class="panel" id="step-card" aria-live="polite">
-        <div class="step-no" id="step-no">Overview</div>
-        <h2 id="step-title">One Mirror Field, One Tower, Electricity from Solar Heat</h2>
+      <details class="panel" id="step-card" open>
+        <summary aria-live="polite"><span class="step-no" id="step-no">Overview</span> <span id="step-title">One Mirror Field, One Tower, Electricity from Solar Heat</span></summary>
         <p id="step-desc">Unlike solar PV panels that convert light directly into electricity, CSP converts sunlight into <strong>heat</strong> first, then uses that heat just like a conventional steam power plant. Click steps 1–5 to follow the energy flow.</p>
-      </section>
+      </details>
       <div class="panel">
         <nav id="steps" aria-label="CSP operating steps">
           <button class="step-btn" data-step="0" aria-pressed="true"><span class="n">•</span><span class="t">All</span></button>
@@ -247,13 +263,15 @@
       scene.fog = new THREE.Fog(0xb4b8bd, 190, 460);
 
       var camera = new THREE.PerspectiveCamera(46, wrap.clientWidth / wrap.clientHeight, 0.5, 900);
+      camera.zoom = Math.min(1, camera.aspect);
+      camera.updateProjectionMatrix();
       camera.position.set(64, 44, 64);
 
       var controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.target.set(0, 9, 0);
       /* layar sempit (potret): kamera ditarik mundur agar seluruh ladang cermin masuk bingkai */
       function viewScale(overview) {
-        var aspect = wrap.clientWidth / wrap.clientHeight;
+        var aspect = Math.max(1, camera.aspect);
         return overview ? Math.max(1.38, 1.85 / aspect) : Math.max(1, 1.02 / aspect);
       }
       (function frameInitial() {
@@ -833,66 +851,71 @@
       var steamPipeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x94a3b8, emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.55 });
       var waterPipeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x03436b, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0.45 });
 
-      function pipeTube(points, radius, mat) {
-        var curve = new THREE.CatmullRomCurve3(points);
-        var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 52, radius, 10), mat);
-        tube.castShadow = true; plantGroup.add(tube);
+      function pipeTube(curve, radius, mat, segments) {
+        var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 12), mat);
+        tube.castShadow = true;
+        plantGroup.add(tube);
         return curve;
       }
-      var coldTop = new THREE.Vector3(coldTankPos.x, 3.6, coldTankPos.z);
-      var hotTop = new THREE.Vector3(hotTankPos.x, 3.6, hotTankPos.z);
 
-      /* LOOP 1A: Garam cair DINGIN (290 °C) naik dari Tangki Dingin ke Receiver */
-      var upCurve = pipeTube([
-        coldTop.clone(),
-        new THREE.Vector3(-9, 2.7, -3.2),
-        new THREE.Vector3(-3.2, 2.5, -0.6),
-        new THREE.Vector3(-2.1, 9, 0),
-        new THREE.Vector3(-1.7, 22, 0),
-        new THREE.Vector3(-1.2, TOWER_H, 0),
-        RECEIVER.clone().add(new THREE.Vector3(-0.6, 0.4, 0))
-      ], 0.34, coldPipeMat);
+      // Join straight pipe runs with short elbows. Only the elbows change direction.
+      function saltPipe(points, material) {
+        var nodes = points.map(function (xyz) { return new THREE.Vector3(...xyz); });
+        var path = new THREE.CurvePath();
+        var start = nodes[0];
+        for (var i = 1; i < nodes.length - 1; i++) {
+          var corner = nodes[i];
+          var before = nodes[i - 1].clone().sub(corner);
+          var after = nodes[i + 1].clone().sub(corner);
+          var bend = Math.min(0.6, before.length() / 3, after.length() / 3);
+          var entry = corner.clone().addScaledVector(before.normalize(), bend);
+          var exit = corner.clone().addScaledVector(after.normalize(), bend);
+          path.add(new THREE.LineCurve3(start, entry));
+          path.add(new THREE.QuadraticBezierCurve3(entry, corner, exit));
+          start = exit;
+        }
+        path.add(new THREE.LineCurve3(start, nodes[nodes.length - 1]));
+        return pipeTube(path, 0.34, material, Math.ceil(path.getLength() / 0.22));
+      }
 
-      /* LOOP 1B: Garam cair PANAS (565 °C) turun dari Receiver ke Tangki Panas */
-      var downCurve = pipeTube([
-        RECEIVER.clone().add(new THREE.Vector3(0.6, 0.2, 0)),
-        new THREE.Vector3(1.7, 22, 0.4),
-        new THREE.Vector3(2.1, 9, 0.8),
-        new THREE.Vector3(2.4, 2.7, 3.4),
-        new THREE.Vector3(-3.2, 2.7, 9.2),
-        hotTop.clone()
-      ], 0.34, hotPipeMat);
+      // The tower base has radius 2.7. Both vertical runs sit on the camera-facing
+      // sides at radius 3.9, and turn inward only at their receiver connections.
+      var standOff = 3.9;
+      var coldPortY = TOWER_H + 1.45;
+      var hotPortY = TOWER_H + 2.45;
+      var upCurve = saltPipe([
+        [coldTankPos.x + 4.2, 2.6, coldTankPos.z],
+        [standOff, 2.6, coldTankPos.z], [standOff, 2.6, 0],
+        [standOff, coldPortY, 0], [1.48, coldPortY, 0]
+      ], coldPipeMat);
+      var downCurve = saltPipe([
+        [0, hotPortY, 1.48], [0, hotPortY, standOff], [0, 3.2, standOff],
+        [hotTankPos.x, 3.2, standOff], [hotTankPos.x, 3.2, hotTankPos.z - 4.2]
+      ], hotPipeMat);
 
-      /* LOOP 1C: Garam cair PANAS (565 °C) dari Tangki Panas -> masuk sisi bawah Heat Exchanger */
-      var feedCurve = pipeTube([
-        hotTop.clone().add(new THREE.Vector3(2.2, -0.8, 0.5)),
-        new THREE.Vector3(-5.2, 2.3, 12.6),
-        new THREE.Vector3(-1.2, 2.0, 11.4),
-        new THREE.Vector3(hxPos.x - 2.15, 1.9, hxPos.z)
-      ], 0.34, hotPipeMat);
-
-      /* LOOP 1D: Garam cair DINGIN (290 °C) keluar dari Heat Exchanger -> kembali ke Tangki Dingin */
-      var returnCurve = pipeTube([
-        new THREE.Vector3(hxPos.x + 2.15, 1.8, hxPos.z - 0.6),
-        new THREE.Vector3(3.2, 1.4, 6.2),
-        new THREE.Vector3(-3.5, 1.4, 2.2),
-        new THREE.Vector3(-10.2, 1.8, -1.8),
-        coldTop.clone().add(new THREE.Vector3(2.2, -1.2, 1.0))
-      ], 0.32, coldPipeMat);
+      // A second pair connects the storage tanks to the salt side of the exchanger.
+      var feedCurve = saltPipe([
+        [hotTankPos.x + 4.2, 1.9, hotTankPos.z], [-4, 1.9, hotTankPos.z],
+        [-4, 1.9, hxPos.z], [hxPos.x - 2.15, 1.9, hxPos.z]
+      ], hotPipeMat);
+      var returnCurve = saltPipe([
+        [hxPos.x + 2.15, 1.8, hxPos.z - 0.6], [5.65, 1.8, hxPos.z - 0.6],
+        [5.65, 1.8, 6], [coldTankPos.x, 1.8, 6], [coldTankPos.x, 1.8, coldTankPos.z + 4.2]
+      ], coldPipeMat);
 
       /* LOOP 2A: UAP PANAS (540 °C) keluar dari koil atas Heat Exchanger -> masuk Katup HP Turbin Uap */
-      var steamCurve = pipeTube([
+      var steamCurve = pipeTube(new THREE.CatmullRomCurve3([
         new THREE.Vector3(hxPos.x + 2.15, 3.55, hxPos.z - 0.1),
         new THREE.Vector3(6.4, 3.9, 9.6),
         new THREE.Vector3(8.55, 3.85, 7.9)
-      ], 0.30, steamPipeMat);
+      ]), 0.30, steamPipeMat, 52);
 
       /* LOOP 2B: AIR KONDENSAT (Feedwater) keluar dari Kondensor di bawah Turbin LP -> kembali ke Heat Exchanger */
-      var waterCurve = pipeTube([
+      var waterCurve = pipeTube(new THREE.CatmullRomCurve3([
         new THREE.Vector3(10.6, 1.25, 8.65),
         new THREE.Vector3(6.8, 1.25, 9.4),
         new THREE.Vector3(hxPos.x - 2.15, 3.35, hxPos.z - 0.5)
-      ], 0.28, waterPipeMat);
+      ]), 0.28, waterPipeMat, 52);
 
       /* lapisan pijar pada semua jalur agar aliran panas vs dingin sangat kontras */
       function glowTube(curve, color, opacity, rad) {
@@ -900,10 +923,6 @@
           new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
         t.renderOrder = 4; plantGroup.add(t); return t;
       }
-      var upGlow = glowTube(upCurve, 0x38bdf8, 0.34, 0.44);
-      var downGlow = glowTube(downCurve, 0xff5a1f, 0.52, 0.46);
-      var feedGlow = glowTube(feedCurve, 0xff5a1f, 0.48, 0.45);
-      var returnGlow = glowTube(returnCurve, 0x38bdf8, 0.32, 0.42);
       var steamGlow = glowTube(steamCurve, 0xe0f7ff, 0.46, 0.44);
 
       /* aliran partikel besar & terang mengikuti kurva tiap pipa */
@@ -911,10 +930,40 @@
         var pts = makePoints(count, color, size, "rgba(255,255,255,1)", "rgba(255,255,255,0)");
         return { curve: curve, pts: pts, ts: Array.from({ length: count }, function (_, i) { return i / count; }), count: count };
       }
-      var upFlow = makeCurveFlow(upCurve, 34, 0x5eeaff, 1.55);       /* garam dingin naik (cyan) */
-      var downFlow = makeCurveFlow(downCurve, 38, 0xff6a1a, 1.75);   /* garam panas turun (oranye-merah) */
-      var feedFlow = makeCurveFlow(feedCurve, 22, 0xff6a1a, 1.7);    /* garam panas -> heat exchanger */
-      var returnFlow = makeCurveFlow(returnCurve, 28, 0x5eeaff, 1.5);/* garam dingin <- heat exchanger */
+      // The cone bases extend beyond the pipe wall, so direction is visible
+      // with normal depth testing even when the animation is paused.
+      var arrowGeometry = new THREE.ConeGeometry(0.72, 1.65, 12);
+      var arrowPose = new THREE.Object3D();
+      var arrowAxis = new THREE.Vector3(0, 1, 0);
+      var tangent = new THREE.Vector3();
+      function saltArrows(path, color) {
+        var length = path.getLength();
+        var count = Math.max(2, Math.round(length / 5.5));
+        var mesh = new THREE.InstancedMesh(arrowGeometry, new THREE.MeshBasicMaterial({ color: color, toneMapped: false }), count);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        plantGroup.add(mesh);
+        return { path: path, length: length, mesh: mesh };
+      }
+      var saltFlows = [
+        saltArrows(upCurve, 0x39c7ff), saltArrows(downCurve, 0xff922e),
+        saltArrows(feedCurve, 0xff922e), saltArrows(returnCurve, 0x39c7ff)
+      ];
+      function showSaltFlow(time) {
+        saltFlows.forEach(function (flow) {
+          for (var i = 0; i < flow.mesh.count; i++) {
+            // CurvePath.getPoint measures distance along the assembled pipe.
+            var u = (i / flow.mesh.count + time * 3.5 / flow.length) % 1;
+            flow.path.getPoint(u, arrowPose.position);
+            flow.path.getTangent(u, tangent);
+            arrowPose.quaternion.setFromUnitVectors(arrowAxis, tangent);
+            arrowPose.updateMatrix();
+            flow.mesh.setMatrixAt(i, arrowPose.matrix);
+          }
+          flow.mesh.instanceMatrix.needsUpdate = true;
+        });
+      }
+      showSaltFlow(0);
       var steamFlow = makeCurveFlow(steamCurve, 16, 0xffffff, 1.65); /* uap superheated -> turbin */
       var waterFlow = makeCurveFlow(waterCurve, 16, 0x38bdf8, 1.4);  /* air kondensat <- turbin */
 
@@ -1015,7 +1064,7 @@
       var STEP_CAMERAS = [
         { cam: [64, 44, 64], tgt: [0, 9, 0], focus: null, ringR: 0 },
         { cam: [30, 13, 42], tgt: [8, 4, 10], focus: [24, 24], ringR: 7 },
-        { cam: [17, 40, 17], tgt: [0, 33, 0], focus: null, ringR: 0, receiverFocus: true },
+        { cam: [50, 36, 55], tgt: [0, 16, 0], focus: null, ringR: 0, receiverFocus: true },
         { cam: [-30, 13, 30], tgt: [-13, 3, 3], focus: [-13.5, 3], ringR: 12 },
         { cam: [9, 9.5, 22], tgt: [4.8, 2.7, 9.5], focus: [2.5, 10.5], ringR: 4.5 },
         { cam: [17, 10.5, 21], tgt: [12.8, 3.2, 7.5], focus: [12.5, 7.5], ringR: 7.2 }
@@ -1038,8 +1087,8 @@
           orbit: "Orbit Camera",
           speed: "Speed",
           hint: "Select a step to inspect up close",
-          legHot: "Hot Salt (565 °C)",
-          legCold: "Cold Salt (290 °C)",
+          legHot: "Hot salt · receiver to tank (565 °C)",
+          legCold: "Cold salt · tank to receiver (290 °C)",
           legSteam: "Steam → Turbine",
           legWater: "Feedwater Return",
           stepButtons: ["All", "Light Concentration", "Salt Heating", "Thermal Storage", "Heat Exchanger & Steam", "Turbine & Grid"],
@@ -1102,8 +1151,8 @@
           orbit: "Putar Kamera",
           speed: "Kecepatan",
           hint: "Pilih tahap untuk melihat dari dekat",
-          legHot: "Garam Panas (565 °C)",
-          legCold: "Garam Dingin (290 °C)",
+          legHot: "Garam panas · receiver ke tangki (565 °C)",
+          legCold: "Garam dingin · tangki ke receiver (290 °C)",
           legSteam: "Uap → Turbin",
           legWater: "Air Kondensat",
           stepButtons: ["Semua", "Pemusatan Cahaya", "Pemanasan Garam", "Penyimpanan Termal", "Heat Exchanger & Uap", "Turbin & Jaringan"],
@@ -1224,8 +1273,28 @@
       var btnLangEn = document.getElementById("lang-en");
       var btnLangId = document.getElementById("lang-id");
 
+      var fullscreenButton = document.getElementById("btn-fullscreen");
+      fullscreenButton.hidden = !document.fullscreenEnabled;
+      function syncFullscreen() {
+        var on = Boolean(document.fullscreenElement);
+        var label = currentLang === "id" ? "Layar penuh" : "Full screen";
+        fullscreenButton.setAttribute("aria-label", label);
+        fullscreenButton.title = label;
+        fullscreenButton.setAttribute("aria-pressed", String(on));
+      }
+      fullscreenButton.addEventListener("click", async function () {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch (error) {
+          console.warn("Fullscreen unavailable", error);
+        }
+      });
+      document.addEventListener("fullscreenchange", syncFullscreen);
+
       function applyLanguage(lang) {
         currentLang = lang;
+        syncFullscreen();
         var dict = I18N[lang];
         document.documentElement.lang = lang;
         document.title = dict.pageTitle;
@@ -1381,17 +1450,10 @@
 
           /* aliran garam cair (siklus 1) & air-uap (siklus 2 terpisah) */
           if (dt > 0) {
-            updateFlow(upFlow, dt, 0.085);
-            updateFlow(downFlow, dt, 0.085);
-            updateFlow(feedFlow, dt, 0.11);
-            updateFlow(returnFlow, dt, 0.095);
+            showSaltFlow(t);
             updateFlow(steamFlow, dt, 0.22);
             updateFlow(waterFlow, dt, 0.16);
           }
-          upGlow.material.opacity = 0.28 + Math.sin(t * 2.5) * 0.10;
-          downGlow.material.opacity = 0.44 + Math.sin(t * 3.1) * 0.14;
-          feedGlow.material.opacity = 0.42 + Math.sin(t * 2.8 + 1) * 0.14;
-          returnGlow.material.opacity = 0.26 + Math.sin(t * 2.4 + 0.5) * 0.10;
           steamGlow.material.opacity = 0.36 + Math.sin(t * 3.5) * 0.14;
 
           /* putaran rotor Turbin Uap + Generator Sinkron + medan elektromagnetik */
@@ -1516,6 +1578,7 @@
 
       new ResizeObserver(function () {
         camera.aspect = wrap.clientWidth / wrap.clientHeight;
+        camera.zoom = Math.min(1, camera.aspect);
         camera.updateProjectionMatrix();
         renderer.setSize(wrap.clientWidth, wrap.clientHeight);
         labelRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
