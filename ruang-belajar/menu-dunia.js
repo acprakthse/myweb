@@ -81,7 +81,7 @@ function choosePlace(id, trigger) {
   closeLessons();
   if (compact.matches) worldMenu.open = false;
   if (toggleOff) return;
-  if (atlas) atlas.focus(id, school);
+  if (atlas) atlas.focus(id);
   else showDestination(byId[id]);
   if (school) {
     opener = trigger;

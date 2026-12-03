@@ -3,13 +3,13 @@
   {id:'all',name:'Seluruh dunia',type:'Peta dunia',x:0,z:0,y:1,d:101,ang:.51,el:.59,info:'Lima kawasan terhubung oleh jalan, jalur hijau, dan sungai.'},
   {id:'city',name:'Perkotaan',type:'Kawasan',x:-23,z:-12,y:4,d:40,ang:.48,el:.47,info:'Bus melewati deretan pertokoan, apartemen, dan halte di pusat kota.'},
   {id:'rural',name:'Pedesaan',type:'Kawasan',x:-25,z:15,y:1.8,d:38,ang:.50,el:.54,info:'Rumah beratap genting berbatasan dengan sawah, kebun, dan lumbung panen.'},
-  {id:'future',name:'Kota futuristik',type:'Kawasan',x:22,z:-16,y:5,d:45,ang:.45,el:.46,info:'Menara bertingkat terhubung oleh jembatan layang di atas plaza.'},
+  {id:'future',name:'Kota futuristik',type:'Kawasan',x:22,z:-16,y:5,d:45,ang:.45,el:.46,info:'LRT melintas di depan menara bertingkat dan berhenti di stasiun layang.'},
   {id:'energy',name:'Energi terbarukan',type:'Kawasan',x:25,z:16,y:4,d:38,ang:.45,el:.46,info:'Turbin angin dan deretan panel surya memasok listrik ke gardu kawasan.'},
   {id:'edu',name:'Pendidikan',type:'Kawasan',x:-1,z:3,y:1.6,d:38,ang:.24,el:.63,info:'Pilih jenjang untuk melihat sekolah, seragam, dan kegiatan pelajarnya.'},
-  {id:'sd',name:'Sekolah dasar',short:'SD',type:'Pendidikan',x:-6,z:13,y:1.3,d:14,ang:.28,el:.36,info:'Murid berseragam putih-merah bermain bola di halaman sekolah.'},
-  {id:'smp',name:'SMP',type:'Pendidikan',x:5,z:12,y:1.5,d:15,ang:.26,el:.40,info:'Siswa berseragam putih-biru berkumpul di dekat lapangan basket.'},
-  {id:'sma',name:'SMA',type:'Pendidikan',x:-6,z:-.3,y:1.8,d:17,ang:.28,el:.38,info:'Siswa putih-abu membawa buku menuju ruang kelas dan laboratorium.'},
-  {id:'uni',name:'Kampus',type:'Pendidikan',x:5,z:-1,y:2.1,d:18,ang:.30,el:.37,info:'Mahasiswa berkumpul dengan laptop di pelataran perpustakaan.'}
+  {id:'sd',name:'Sekolah dasar',short:'SD',type:'Pendidikan',x:-6,z:13,y:1.3,d:19.5,ang:.28,el:.36,info:'Murid berseragam putih-merah bermain bola di halaman sekolah.'},
+  {id:'smp',name:'SMP',type:'Pendidikan',x:5,z:12,y:1.5,d:20.5,ang:.26,el:.40,info:'Siswa berseragam putih-biru menggiring bola dan berjalan di sekitar lapangan basket.'},
+  {id:'sma',name:'SMA',type:'Pendidikan',x:-6,z:-.3,y:1.8,d:22.5,ang:.28,el:.38,info:'Siswa putih-abu membawa buku menuju ruang kelas dan laboratorium.'},
+  {id:'uni',name:'Kampus',type:'Pendidikan',x:5,z:-1,y:2.1,d:23.5,ang:.30,el:.37,info:'Mahasiswa mengetik di laptop dan berbincang di pelataran perpustakaan.'}
  ];
  const byId=Object.fromEntries(locs.map(l=>[l.id,l]));
 function createAtlas(T){
@@ -102,7 +102,56 @@ function createAtlas(T){
     b(x+.8,h+1.1,z,.19,1.9,.20,C.navy);b(x+.8,h+2.07,z,.31,.31,.31,C.coral);
  }
  b(22.53,6.69,-17.50,7.5,.30,1.48,C.white,0,.32);b(22.53,7.19,-17.50,7.5,.76,1.20,C.glass,0,.32);b(22.53,7.72,-17.50,7.6,.22,1.57,C.white,0,.32);
- for(let i=0;i<5;i++){b(19.1+i*.66,1.1+i*.24,-9.45,.35,2.05+i*.47,.48,C.coral);b(19.1+i*.66,2.22+i*.47,-9.45,.63,.24,.52,C.coral);}
+ for(let i=0;i<5;i++){b(19.1+i*.66,1.1+i*.24,-12,.35,2.05+i*.47,.48,C.coral);b(19.1+i*.66,2.22+i*.47,-12,.63,.24,.52,C.coral);}
+ // Elevated LRT line along the front of the future quarter, clear of the road below.
+ const trackZ = -8.65, deckY = 3.8;
+ b(25,deckY,trackZ,33,.36,1.52,'#CDD2C6');
+ for (const side of [-1,1]) {
+   b(25,4.02,trackZ+side*.42,33,.10,.09,C.navy);
+   b(25,3.91,trackZ+side*.73,33,.32,.11,C.white);
+ }
+ for (const x of [9,16,22,28,34,41]) {
+   b(x,1.85,trackZ,.48,3.7,.56,'#A8B5AB');
+   b(x,3.48,trackZ,.8,.35,1.48,C.pave);
+ }
+ // The platform is on the far side so the train stays visible from the plaza.
+ b(25.5,4.08,-10.12,8.4,.32,1.55,C.white);
+ b(25.5,4.26,-9.42,8.35,.045,.12,C.yellow);
+ for (const x of [22,25.5,29]) b(x,4.97,-10.66,.12,1.62,.12,C.navy);
+ b(25.5,5.85,-10.15,8.65,.19,1.87,'#69A9A6');
+ for (let i=0;i<18;i++) {
+   const height=(18-i)*.235;
+   b(29.78+i*.23,height/2,-10.3,.23,height,.85,C.pave);
+ }
+ const cars = batch();
+ for (const center of [-1.67,1.67]) {
+   cars.box(center,.24,0,3.18,.33,1.02,C.navy);
+   cars.box(center,.68,0,3.18,.83,1.12,C.white);
+   cars.box(center,1.14,0,3.1,.14,1.15,'#73B9B5');
+   cars.box(center,1.27,0,1.05,.16,.52,'#86A4AA');
+   for (const side of [-1,1]) {
+     cars.box(center,.48,side*.566,3.17,.15,.04,C.coral);
+     for (let j=0;j<5;j++) cars.box(center-1.22+j*.61,.87,side*.568,.47,.34,.04,C.navy);
+     for (const offset of [-.92,.92]) cars.box(center+offset,.23,side*.45,.49,.30,.21,C.navy);
+   }
+   const cab = center + Math.sign(center)*1.597;
+   cars.box(cab,.90,0,.045,.38,.91,C.navy);
+   for (const side of [-1,1]) cars.box(cab,.58,side*.36,.055,.11,.18,C.yellow);
+ }
+ cars.box(0,.66,0,.22,.63,.84,'#48616A');
+ const train = cars.finish();
+ train.name = 'LRT';
+ train.castShadow = false;
+ scene.add(train);
+ function moveTrain(time) {
+   const stops = [12.35,25.5,37.65,25.5];
+   const segment=(time+4)/8;
+   const index=Math.floor(segment)%stops.length;
+   const progress=Math.min(1,(segment%1)*8/6);
+   const easing=progress*progress*(3-2*progress);
+   train.position.set(stops[index]+(stops[(index+1)%stops.length]-stops[index])*easing,4.06,trackZ);
+ }
+ moveTrain(0);
  const rotors=[];
  function turbine(x,z,s){
    const h=8.6*s;b(x,.17,z,1.8*s,.34,1.8*s,C.pave);
@@ -140,22 +189,7 @@ function createAtlas(T){
  slab(5.3,14.48,6.4,3.12,'#CDA887',.22,.14);for(const q of [-1,1]){slab(5.3,14.48+q*1.34,5.92,.07,C.white,.301,.025);slab(5.3+q*2.93,14.48,.07,2.72,C.white,.301,.025);}
  b(8.55,1.49,14.5,.15,2.6,.15,C.navy);b(8.47,2.78,14.51,.15,.72,.95,C.white);b(8.07,2.53,14.51,.61,.09,.39,C.coral);
  for(const x of [3.2,7.2]){bench(x,1.8);b(x,.87,2.49,1.62,.14,.73,C.bark);b(x,.56,2.49,.20,.61,.24,C.navy);b(x+.11,1.09,2.53,.46,.29,.06,C.navy,-.14);b(x+.11,.97,2.63,.48,.04,.30,C.glass);}
- const colors=['#C93939','#234B73','#7D8891'];const skin=['#BD835D','#DAA27C','#A77152','#E0B291'];
- function student(x,z,type,id,yaw=0){
-   const sc=[.78,.90,.98,1.04][type],c=Math.cos(yaw),s=Math.sin(yaw);
-   const part=(dx,y,dz,w,h,d,co)=>b(x+sc*(dx*c+dz*s),.26+y*sc,z+sc*(-dx*s+dz*c),sc*w,sc*h,sc*d,co,0,yaw);
-   const lower=colors[type]||C.navy,shirt=type===3?[C.coral,'#87ACAB',C.navy,C.yellow][id%4]:C.white,face=skin[id%4];
-   for(const side of [-1,1]){part(side*.105,.31,side*.024,.16,.47,.18,lower);part(side*.105,.095,.035,.17,.13,.27,C.navy);}
-   part(0,.72,0,.41,.42,.25,shirt);part(0,1.075,0,.29,.31,.28,face);part(0,1.24,-.024,.31,.12,.31,'#4A3B36');
-   for(const side of [-1,1]){part(side*.248,.73,0,.11,.20,.17,shirt);part(side*.25,.57,.02,.10,.18,.14,face);}
-   for(const eye of [-.066,.066])part(eye,1.095,.146,.031,.030,.016,C.navy);
-   if(type<3){part(0,.79,.138,.062,.19,.028,lower);part(0,.72,-.16,.30,.33,.16,[C.coral,C.navy,'#8C7659'][id%3]);}
-   else part(.22,.59,.09,.23,.29,.11,id%2?C.coral:C.glass);
- }
- for(const [k,cx,cz] of [[0,-6,14.15],[1,4.6,13.58],[2,-5.9,.80],[3,5.3,2.60]]){
-    for(let i=0;i<7;i++){const a=i*2.399+.4;student(cx+Math.cos(a)*(1.1+i%3*.5),cz+Math.sin(a)*(.68+i%2*.45),k,i,a+.5);}
- }
- b(-5.70,.47,15.87,.39,.39,.39,C.white);b(-5.70,.675,15.87,.17,.032,.15,C.navy);b(-5.68,.49,16.074,.14,.13,.022,C.navy);
+ const animatePeople = createSchoolActivities(T, scene, boxGeo, mat, C, batch);
  const labels=[];
  function sign(name,x,y,z,w){
    const cv=document.createElement('canvas');cv.width=256;cv.height=64;const ctx=cv.getContext('2d');
@@ -163,11 +197,12 @@ function createAtlas(T){
    const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
    const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m);labels.push(m);
  }
+ sign('LRT',25.5,5.76,-9.19,1.95);
  sign('SD',-5.7,2.63,12.92,1.66);sign('SMP',5.1,4.51,11.82,1.80);sign('SMA',-6,4.51,-.57,1.8);sign('KAMPUS',5.2,4.51,-.13,2.63);
  for(let i=0;i<76;i++){const a=i*.397,r=39+rand(i,21)*20,x=Math.cos(a)*r,z=Math.sin(a)*(r*.75+5);
    if(Math.abs(z+5.8)<3.7||Math.abs(x+13.1)<3.4||Math.abs(x-12.5)<3.4||Math.abs(x-46-4.6*Math.sin(z*.07))<5.4)continue;
    tree(x,z,.65+rand(i,1)*.67,i%3===0?1:0);}
- for(const [x,z] of [[-32,-13],[-17.8,-9.3],[-16,3],[-32,13],[-22,10],[-10,3.8],[-1,3.6],[8.8,4],[9,16.8],[-9,16.8],[15,-10],[24,-10],[33,-17],[18,9.4],[12,-24]]){
+ for(const [x,z] of [[-32,-13],[-17.8,-9.3],[-16,3],[-32,13],[-22,10],[-10,3.8],[-1,3.6],[8.8,4],[9,16.8],[-9,16.8],[15,-12],[24,-14],[33,-17],[18,9.4],[12,-24]]){
    tree(x,z,.75+rand(x,z)*.35,0);}
  for(let i=0;i<11;i++){bush(-33+i*1.62,-22.6,.73);bush(15.8+i*1.66,-24,.74);}
  // Peripheral orchards and small clumps of wildflowers soften the transition to the open terrain.
@@ -189,12 +224,23 @@ const pins=document.getElementById('pins');
  let view={x:0,y:1,z:0,ang:.51,el:.59,d:101},aim={...view};
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,markers=new Map(),proj=new T.Vector3();
  function cap(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+ let flight = null;
+ function takeCameraControl() {
+   if (!flight) return;
+   aim = {...view};
+   flight = null;
+ }
  function focus(id,snap=false){
    const l=byId[id];if(!l)return;selected=id;
    aim={x:l.x,y:l.y,z:l.z,ang:l.ang,el:l.el,d:l.d*(id==='all'||id==='edu'?zoomFactor:Math.min(1.20,zoomFactor))};
    // Take the shorter way around north after a user has orbited several turns.
    aim.ang=view.ang+Math.atan2(Math.sin(aim.ang-view.ang),Math.cos(aim.ang-view.ang));
-   if(snap||reduced)view={...aim};
+   flight = null;
+   if(snap||reduced) view={...aim};
+   else if(l.type==='Pendidikan') {
+     const travel = Math.hypot(aim.x-view.x, aim.z-view.z, aim.d-view.d);
+     flight = {start: {...view}, time: performance.now(), duration: 850+Math.min(450,travel*9)};
+   }
    showDestination(l);
    dirty=true;lastPin=-1;request();
  }
@@ -210,12 +256,13 @@ const pins=document.getElementById('pins');
    }
    mark.onclick=()=>choosePlace(l.id,mark);pins.append(mark);markers.set(l.id,mark);
  }
- function zoom(step){aim.d=cap(aim.d*step,5.5,140*zoomFactor);dirty=true;request();}
+ function zoom(step){takeCameraControl();aim.d=cap(aim.d*step,5.5,140*zoomFactor);dirty=true;request();}
  document.getElementById('near').onclick=()=>zoom(.79);document.getElementById('far').onclick=()=>zoom(1.26);
  document.getElementById('home-view').onclick=()=>focus('all');
- document.getElementById('north').onclick=()=>{aim.ang=view.ang+Math.atan2(-Math.sin(view.ang),Math.cos(view.ang));dirty=true;request();};
- function orbit(dx,dy){aim.ang-=dx*.007;aim.el=cap(aim.el+dy*.006,.16,1.29);dirty=true;request();}
+ document.getElementById('north').onclick=()=>{takeCameraControl();aim.ang=view.ang+Math.atan2(-Math.sin(view.ang),Math.cos(view.ang));dirty=true;request();};
+ function orbit(dx,dy){takeCameraControl();aim.ang-=dx*.007;aim.el=cap(aim.el+dy*.006,.16,1.29);dirty=true;request();}
  function pan(dx,dy){
+   takeCameraControl();
    const scale=aim.d*.00165,c=Math.cos(aim.ang),s=Math.sin(aim.ang);
    aim.x=cap(aim.x+(-dx*c-dy*s)*scale,-45,45);aim.z=cap(aim.z+(dx*s-dy*c)*scale,-30,30);
    dirty=true;request();
@@ -241,7 +288,12 @@ const pins=document.getElementById('pins');
  });
  function resize(){
    const w=stage.clientWidth,h=stage.clientHeight;ratio=w/h;const k=cap(1.20/ratio,1,1.56);camera.fov=38+12*cap((1.12-ratio)/.54,0,1);
-   if((selected==='all'||selected==='edu') && zoomFactor!==k)aim.d=cap(aim.d*k/zoomFactor,5.5,140*k);zoomFactor=k;
+   if(zoomFactor!==k){
+     const wideView=selected==='all'||selected==='edu';
+     const scale=wideView?k/zoomFactor:Math.min(1.20,k)/Math.min(1.20,zoomFactor);
+     aim.d=cap(aim.d*scale,5.5,140*k);
+     zoomFactor=k;
+   }
    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,Math.sqrt(1600000/(w*h))));
    renderer.setSize(w,h,false);camera.aspect=ratio;camera.updateProjectionMatrix();dirty=true;lastPin=-1;request();
  }
@@ -266,11 +318,18 @@ const pins=document.getElementById('pins');
    frame=0;if(document.hidden)return;
    if(now-last<1000/32&&!dirty){request();return;}
    const dt=Math.min(.08,(now-last)/1000||.033);last=now;const smooth=reduced?1:1-Math.exp(-dt*12);
-   let moving=false;for(const k of Object.keys(view)){const diff=aim[k]-view[k];if(Math.abs(diff)>.0008){view[k]+=diff*smooth;moving=true;}else view[k]=aim[k];}
+   let moving=false;
+   if(flight){
+     const t=cap((now-flight.time)/flight.duration,0,1);
+     const blend=t*t*t*(10+t*(-15+6*t));
+     for(const key of Object.keys(view)) view[key]=flight.start[key]+(aim[key]-flight.start[key])*blend;
+     moving=true;
+     if(t===1) flight=null;
+   } else for(const k of Object.keys(view)){const diff=aim[k]-view[k];if(Math.abs(diff)>.0008){view[k]+=diff*smooth;moving=true;}else view[k]=aim[k];}
    const r=view.d*Math.cos(view.el);camera.position.set(view.x+r*Math.sin(view.ang),view.y+view.d*Math.sin(view.el),view.z+r*Math.cos(view.ang));
    camera.lookAt(view.x,view.y,view.z);camera.updateMatrixWorld();
    scene.fog.near=Math.max(50,view.d*.94);scene.fog.far=Math.max(143,view.d+83);
-   if(!reduced){elapsed+=dt;rotors.forEach((rot,i)=>rot.rotation.z=elapsed*(.73+i*.07)+i*1.37);shuttle.position.x=-23+6.1*Math.sin(elapsed*.17);}
+   if(!reduced){elapsed+=dt;animatePeople(elapsed);moveTrain(elapsed);rotors.forEach((rot,i)=>rot.rotation.z=elapsed*(.73+i*.07)+i*1.37);shuttle.position.x=-23+6.1*Math.sin(elapsed*.17);}
    renderer.render(scene,camera);
    if(dirty||moving||lastPin<0){placePins();lastPin=now;document.getElementById('needle').style.transform='rotate('+(-view.ang)+'rad)';}
    dirty=false;if(moving||!reduced)request();
