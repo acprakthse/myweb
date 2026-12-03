@@ -34,8 +34,20 @@
         pointer-events: none;
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
       }
-      .hud-group, .playback, .lang-switch, .speed { display: flex; align-items: center; gap: 5px; }
+      .hud-group, .settings-row, .lang-switch, .speed { display: flex; align-items: center; gap: 5px; }
       .hud-group { padding: 5px 7px; pointer-events: auto; }
+      #controls-menu { position: relative; z-index: 2; flex: none; pointer-events: auto; }
+      #controls-menu summary {
+        display: list-item; padding: 9px 12px; cursor: pointer;
+        font-weight: 700; font-size: .85rem; color: #134e80;
+      }
+      #controls {
+        position: absolute; top: calc(100% + 6px); right: 0;
+        width: min(330px, calc(100vw - 24px)); max-height: 62dvh; overflow: auto;
+        display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px;
+        background: rgba(252, 251, 248, .93);
+      }
+      .settings-row { width: 100%; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--border); }
       .home-link { color: var(--blue); font-size: .8rem; font-weight: 700; text-decoration: none; white-space: nowrap; padding: 5px; }
       .home-link:hover { text-decoration: underline; }
       h1 { font-size: .94rem; line-height: 1.3; margin: 0; padding: 3px 6px 3px 12px; border-left: 1px solid var(--border); }
@@ -53,7 +65,7 @@
       .lang-switch button { padding-inline: 7px; }
 
       #viewer { min-height: 0; pointer-events: none; }
-      #scene-wrap { position: fixed; inset: 0; z-index: -1; pointer-events: auto; overflow: hidden; background: #b4b8bd; }
+      #scene-wrap { position: fixed; inset: 0; height: 100%; height: 100dvh; z-index: -1; pointer-events: auto; overflow: hidden; background: #b4b8bd; }
       button[hidden] { display: none; }
       #scene-wrap canvas { display: block; cursor: grab; touch-action: none; }
       #scene-wrap canvas:active { cursor: grabbing; }
@@ -69,6 +81,7 @@
         width: min(240px, calc(100% - 24px)); max-height: 100%; overflow-y: auto; pointer-events: auto;
         margin-left: max(12px, env(safe-area-inset-left)); padding: 8px 12px;
       }
+      #title-card:not([open]), #step-card:not([open]) { width: fit-content; max-width: 100%; }
       #title-card summary { font-size: .83rem; font-weight: 700; cursor: pointer; color: #134e80; }
       #hud-sub, #step-desc { margin: 7px 0 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
       #stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
@@ -80,7 +93,7 @@
       .fdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
       #deck {
-        width: min(1040px, calc(100% - 24px)); margin: 6px auto max(10px, env(safe-area-inset-bottom)); pointer-events: none;
+        margin: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); pointer-events: none;
         display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px;
       }
       #deck > .panel { pointer-events: auto; }
@@ -95,46 +108,44 @@
 
       .step-no { color: var(--blue); font: 600 .7rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
       #step-desc { margin-top: 4px; }
-      #steps, .player-bar { display: flex; align-items: center; gap: 6px; }
-      #steps { overflow-x: auto; padding: 4px; min-width: 0; }
+      #steps, .transport { display: flex; align-items: center; gap: 6px; }
+      #steps { flex: 1; overflow-x: auto; padding: 4px; min-width: 0; }
       .step-btn { flex: 1 0 auto; background: transparent; padding-inline: 8px; }
       .step-btn .n { font: .72rem var(--mono); opacity: .85; }
       .step-btn[data-step="0"] .n { display: none; }
-      .player-bar { flex-wrap: wrap; justify-content: space-between; padding: 7px 10px; }
-      .playback { gap: 7px; }
+      .transport { padding: 3px 5px; }
+      #btn-play { flex: none; }
       .speed { color: var(--muted); font-size: .8rem; padding-left: 7px; }
       .speed input { accent-color: var(--blue); width: 72px; }
       .speed output { color: var(--ink); min-width: 4ch; font: .75rem var(--mono); }
-      #hint { margin: 0; color: var(--muted); font-size: .76rem; }
       #err { display: none; position: fixed; z-index: 5; inset: auto 12px 12px; padding: 12px; background: #7f1d1d; color: white; border-radius: 8px; }
-      @media (max-width: 870px) {
-        #hud-top { flex-wrap: wrap; gap: 4px; }
+      @media (max-width: 870px), (max-height: 480px) {
+        #hud-top { gap: 5px; }
         #step-card { padding: 6px 10px; }
-        #hint { display: none; }
+        #steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .step-btn:not([data-step="0"]) .t, #play-label {
+          position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+        }
+        .step-btn .n { font-size: .85rem; }
+        #btn-play { min-width: 38px; }
       }
       @media (max-width: 600px) {
-        #hud-top { align-content: start; }
-        .hud-group { min-width: 0; }
-        h1 { font-size: .83rem; }
-        .home-link { font-size: .74rem; }
-        #controls { flex-wrap: wrap; gap: 3px; }
-        #controls button { padding-inline: 6px; }
-        .lang-switch { padding-left: 4px; }
-        #deck { width: calc(100% - 16px); gap: 4px; }
+        #hud-top { padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+        #hud-top > .hud-group { min-width: 0; }
+        h1 { font-size: .83rem; padding: 2px 4px 2px 7px; }
+        .home-link { font-size: 0; padding: 7px 3px; }
+        .home-link::before { content: "\2190"; font-size: 1rem; }
+        #title-card { margin-left: max(8px, env(safe-area-inset-left)); }
+        #deck { gap: 4px; }
+        .transport, #steps { gap: 3px; }
+        .step-btn { min-width: 0; padding-inline: 3px; }
         #step-card { font-size: .9rem; }
         #step-desc { font-size: .875rem; }
-        #steps { display: grid; grid-template-columns: auto repeat(5, 1fr); }
-        .step-btn:not([data-step="0"]) .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        .step-btn .n { font-size: .85rem; }
-        .playback { flex-wrap: wrap; gap: 4px; }
-        .speed { padding-left: 0; }
-        .speed input { width: 56px; }
         .lbl[data-key="heliostat"] { translate: -75% 0; }
       }
-      @media (max-height: 480px) {
-        #deck { gap: 3px; margin-bottom: max(4px, env(safe-area-inset-bottom)); }
-        #step-card { max-height: 21dvh; }
-        #step-desc { font-size: .83rem; }
+      @media (orientation: landscape) and (max-height: 480px) {
+        #deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+        #step-card { max-height: 34dvh; }
       }
     </style>
   </head>
@@ -144,18 +155,31 @@
         <a class="home-link" href="/">← ardiancandra.com</a>
         <h1 id="hud-title">How CSP Works — Solar Power Tower</h1>
       </div>
-      <div class="hud-group" id="controls" role="group" aria-label="Scene controls">
-        <button class="btn" id="btn-labels" aria-pressed="true">Labels</button>
-        <button class="btn" id="btn-beams" aria-pressed="true">Beams</button>
-        <button class="btn" id="btn-orbit" aria-pressed="false">Orbit Camera</button>
-        <button type="button" id="btn-fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false" hidden>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg>
-        </button>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" id="lang-en" aria-pressed="true">EN</button>
-          <button type="button" id="lang-id" aria-pressed="false">ID</button>
+      <details id="controls-menu">
+        <summary class="hud-group" id="controls-summary">Controls</summary>
+        <div class="panel" id="controls">
+          <button class="btn" id="btn-labels" aria-pressed="true">Labels</button>
+          <button class="btn" id="btn-beams" aria-pressed="true">Beams</button>
+          <button class="btn" id="btn-orbit" aria-pressed="false">Orbit Camera</button>
+          <button type="button" id="btn-fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false" hidden>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg>
+          </button>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" id="lang-en" aria-pressed="true">EN</button>
+            <button type="button" id="lang-id" aria-pressed="false">ID</button>
+          </div>
+          <div class="settings-row">
+            <button class="btn" id="btn-tour" aria-pressed="false">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 14 8l-6 6.5L2 8z" opacity=".9"/></svg>
+              <span id="tour-label">Auto Tour</span>
+            </button>
+            <label class="speed"><span id="speed-label">Speed</span>
+              <input type="range" id="speed" min="0.25" max="2.5" step="0.25" value="1" aria-label="Animation speed" />
+              <output id="speed-out" for="speed">1×</output>
+            </label>
+          </div>
         </div>
-      </div>
+      </details>
     </header>
 
     <main id="viewer">
@@ -181,11 +205,15 @@
     </main>
 
     <div id="deck">
-      <details class="panel" id="step-card" open>
+      <details class="panel" id="step-card">
         <summary aria-live="polite"><span class="step-no" id="step-no">Overview</span> <span id="step-title">One Mirror Field, One Tower, Electricity from Solar Heat</span></summary>
         <p id="step-desc">Unlike solar PV panels that convert light directly into electricity, CSP converts sunlight into <strong>heat</strong> first, then uses that heat just like a conventional steam power plant. Click steps 1–5 to follow the energy flow.</p>
       </details>
-      <div class="panel">
+      <div class="panel transport">
+        <button class="btn primary" id="btn-play" aria-pressed="true">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3.4v12H3zM9.6 2H13v12H9.6z"/></svg>
+          <span id="play-label">Pause</span>
+        </button>
         <nav id="steps" aria-label="CSP operating steps">
           <button class="step-btn" data-step="0" aria-pressed="true"><span class="n">•</span><span class="t">All</span></button>
           <button class="step-btn" data-step="1" aria-pressed="false"><span class="n">1</span><span class="t">Light Concentration</span></button>
@@ -194,23 +222,6 @@
           <button class="step-btn" data-step="4" aria-pressed="false"><span class="n">4</span><span class="t">Steam Generation</span></button>
           <button class="step-btn" data-step="5" aria-pressed="false"><span class="n">5</span><span class="t">Turbine &amp; Grid</span></button>
         </nav>
-        <div class="player-bar">
-          <div class="playback" role="group" aria-label="Animation controls">
-            <button class="btn primary" id="btn-play" aria-pressed="true">
-              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3.4v12H3zM9.6 2H13v12H9.6z"/></svg>
-              <span id="play-label">Pause</span>
-            </button>
-            <button class="btn" id="btn-tour" aria-pressed="false">
-              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 14 8l-6 6.5L2 8z" opacity=".9"/></svg>
-              <span id="tour-label">Auto Tour</span>
-            </button>
-            <label class="speed"><span id="speed-label">Speed</span>
-              <input type="range" id="speed" min="0.25" max="2.5" step="0.25" value="1" aria-label="Animation speed" />
-              <output id="speed-out" for="speed">1×</output>
-            </label>
-          </div>
-          <p id="hint">Select a step to inspect up close</p>
-        </div>
       </div>
     </div>
 
@@ -241,7 +252,16 @@
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       var wrap = document.getElementById("scene-wrap");
-      document.getElementById("title-card").open = window.matchMedia("(min-width: 1060px) and (min-height: 650px)").matches;
+      var settings = document.getElementById("controls-menu");
+      document.addEventListener("pointerdown", function (event) {
+        if (settings.open && !settings.contains(event.target)) settings.open = false;
+      });
+      settings.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          settings.open = false;
+          settings.querySelector("summary").focus();
+        }
+      });
       var renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(wrap.clientWidth, wrap.clientHeight);
@@ -263,22 +283,23 @@
       scene.fog = new THREE.Fog(0xb4b8bd, 190, 460);
 
       var camera = new THREE.PerspectiveCamera(46, wrap.clientWidth / wrap.clientHeight, 0.5, 900);
-      camera.zoom = Math.min(1, camera.aspect);
-      camera.updateProjectionMatrix();
-      camera.position.set(64, 44, 64);
+      // Fit the field width in portrait and leave room for the two floating
+      // control rows on short screens. Resizing preserves user orbit and zoom.
+      function resizeCamera() {
+        camera.aspect = wrap.clientWidth / wrap.clientHeight;
+        var usableHeight = Math.max(0.5, 1 - 130 / wrap.clientHeight);
+        // On a tall phone, prioritize the tower and pipework in the overview.
+        var widthZoom = camera.aspect < 1 ? Math.sqrt(camera.aspect) : camera.aspect;
+        camera.zoom = Math.min(0.92 * widthZoom, 1.68 * usableHeight);
+        camera.updateProjectionMatrix();
+      }
+      resizeCamera();
+      var overviewPosition = [105, 41, 105];
+      var overviewTarget = [0, 5, 0];
+      camera.position.fromArray(overviewPosition);
 
       var controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.target.set(0, 9, 0);
-      /* layar sempit (potret): kamera ditarik mundur agar seluruh ladang cermin masuk bingkai */
-      function viewScale(overview) {
-        var aspect = Math.max(1, camera.aspect);
-        return overview ? Math.max(1.38, 1.85 / aspect) : Math.max(1, 1.02 / aspect);
-      }
-      (function frameInitial() {
-        var tg = new THREE.Vector3(0, 9, 0);
-        var off = new THREE.Vector3(64, 44, 64).sub(tg).multiplyScalar(viewScale(true));
-        camera.position.copy(tg).add(off);
-      })();
+      controls.target.fromArray(overviewTarget);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.maxPolarAngle = Math.PI * 0.495;
@@ -1062,7 +1083,7 @@
          Bilingual Content (English & Bahasa Indonesia) + Camera Tour
          ============================================================ */
       var STEP_CAMERAS = [
-        { cam: [64, 44, 64], tgt: [0, 9, 0], focus: null, ringR: 0 },
+        { cam: overviewPosition, tgt: overviewTarget, focus: null, ringR: 0 },
         { cam: [30, 13, 42], tgt: [8, 4, 10], focus: [24, 24], ringR: 7 },
         { cam: [50, 36, 55], tgt: [0, 16, 0], focus: null, ringR: 0, receiverFocus: true },
         { cam: [-30, 13, 30], tgt: [-13, 3, 3], focus: [-13.5, 3], ringR: 12 },
@@ -1086,7 +1107,6 @@
           beams: "Beams",
           orbit: "Orbit Camera",
           speed: "Speed",
-          hint: "Select a step to inspect up close",
           legHot: "Hot salt · receiver to tank (565 °C)",
           legCold: "Cold salt · tank to receiver (290 °C)",
           legSteam: "Steam → Turbine",
@@ -1150,7 +1170,6 @@
           beams: "Sinar",
           orbit: "Putar Kamera",
           speed: "Kecepatan",
-          hint: "Pilih tahap untuk melihat dari dekat",
           legHot: "Garam panas · receiver ke tangki (565 °C)",
           legCold: "Garam dingin · tangki ke receiver (290 °C)",
           legSteam: "Uap → Turbin",
@@ -1205,9 +1224,8 @@
 
       var camAnim = null;
       function flyTo(camPos, tgtPos, dur) {
-        var s = viewScale(currentStep === 0);
         var tgt = new THREE.Vector3(tgtPos[0], tgtPos[1], tgtPos[2]);
-        var cam = tgt.clone().add(new THREE.Vector3(camPos[0], camPos[1], camPos[2]).sub(tgt).multiplyScalar(s));
+        var cam = new THREE.Vector3().fromArray(camPos);
         camAnim = {
           t: 0, dur: dur || 1.6,
           fromCam: camera.position.clone(), toCam: cam,
@@ -1317,7 +1335,7 @@
         btnOrbit.textContent = dict.orbit;
         document.getElementById("speed-label").textContent = dict.speed;
         speedOut.textContent = (lang === "id" ? String(speed).replace(".", ",") : String(speed)) + "×";
-        document.getElementById("hint").textContent = dict.hint;
+        document.getElementById("controls-summary").textContent = lang === "id" ? "Kontrol" : "Controls";
         stepBtns.forEach(function (b, idx) {
           var tEl = b.querySelector(".t");
           if (tEl) tEl.textContent = dict.stepButtons[idx];
@@ -1577,9 +1595,7 @@
       requestAnimationFrame(animate);
 
       new ResizeObserver(function () {
-        camera.aspect = wrap.clientWidth / wrap.clientHeight;
-        camera.zoom = Math.min(1, camera.aspect);
-        camera.updateProjectionMatrix();
+        resizeCamera();
         renderer.setSize(wrap.clientWidth, wrap.clientHeight);
         labelRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
       }).observe(wrap);
