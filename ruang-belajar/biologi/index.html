@@ -3,21 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173d34">
+  <meta name="theme-color" content="#002941">
   <meta name="description" content="Putar dua model 3D sel, pilih organel, dan bandingkan sel daun tumbuhan dengan sel hewan.">
   <title>Sel tumbuhan dan sel hewan · Ruang Belajar</title>
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" href="../logo-ruang-belajar.svg">
   <link rel="stylesheet" href="../belajar.css?v=2">
-  <script defer src="../jenjang.js?v=2"></script>
+  <link rel="stylesheet" href="./biologi.css">
+  <script defer src="../jenjang.js?v=3"></script>
   <script defer src="./materi.js?v=2"></script>
   <script defer src="/simply-tech/vendor/three-orbit-r187.js"></script>
   <script defer src="./model.js"></script>
 </head>
 <body>
-  <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><a id="hub-link" href="../">Ruang Belajar</a><span>/</span><span aria-current="page">Biologi</span></nav></header>
+  <header class="study-header"><nav class="study-frame" aria-label="Navigasi Ruang Belajar">
+    <a class="study-brand" id="hub-link" href="../"><img src="../logo-ruang-belajar.svg" width="35" height="38" alt="">Ruang Belajar</a>
+    <a class="back-link" data-level-link href="./materi/"><span aria-hidden="true">&larr;</span> Pilihan materi</a>
+  </nav></header>
   <main class="wrap lesson">
     <div class="lesson-heading">
-      <div><h1>Sel tumbuhan dan sel hewan<span class="dot">.</span></h1><p class="intro">Bandingkan dua model irisan sel. Pilih bagian pada model atau melalui daftar di bawah.</p></div>
+      <div><p class="category">Biologi</p><h1>Sel tumbuhan dan sel hewan<span class="dot">.</span></h1><p class="intro">Bandingkan dua model irisan sel. Pilih bagian pada model atau melalui daftar di bawah.</p></div>
       <label class="level-select">Jenjang belajar <select id="level"><option value="sd">SD</option><option value="smp">SMP</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select></label>
     </div>
     <section class="atlas" aria-label="Perbandingan dua model sel">

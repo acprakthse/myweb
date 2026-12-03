@@ -37,7 +37,7 @@ details[open] > summary::after { transform: rotate(225deg) translate(-1px,-1px);
 .top { position: absolute; z-index: 5; top: var(--top); left: var(--edge); right: var(--right); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .top > * { pointer-events: auto; }
 .brand { display: flex; align-items: center; gap: 9px; padding: 8px 14px 8px 10px; }
-.brand svg { width: 32px; height: 34px; }
+.brand img { width: 32px; height: 34px; }
 .brand span { line-height: 1; font-size: 19px; font-weight: 750; letter-spacing: -.04em; }
 .brand small { display: block; font-size: 10px; letter-spacing: .09em; line-height: 1.5; color: var(--muted); }
 .world-menu > summary { min-height: 44px; padding: 10px 14px; }

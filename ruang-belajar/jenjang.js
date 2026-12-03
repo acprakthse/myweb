@@ -10,12 +10,18 @@ function setupLessonLevel(update) {
     const url = new URL(location.href);
     url.searchParams.set('jenjang', select.value);
     history.replaceState(null, '', url);
-    document.getElementById('hub-link').href = '../?jenjang=' + select.value;
-    update(select.value);
+    for (const link of document.querySelectorAll('#hub-link, [data-level-link]')) {
+      const destination = new URL(link.href);
+      destination.searchParams.set('jenjang', select.value);
+      link.href = destination.href;
+    }
+    update?.(select.value);
   }
   select.addEventListener('change', sync);
   sync();
 }
+
+if (document.querySelector('#level[data-navigation-only]')) setupLessonLevel();
 
 const levelPicker = document.querySelector('.level-picker');
 if (levelPicker) {

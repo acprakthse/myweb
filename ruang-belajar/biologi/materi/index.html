@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#002941">
+  <meta name="description" content="Pilih materi Biologi sesuai jenjang dan jelajahi sel tumbuhan serta sel hewan melalui model 3D interaktif.">
+  <title>Pilihan materi Biologi · Ruang Belajar</title>
+  <link rel="icon" href="../../logo-ruang-belajar.svg">
+  <link rel="stylesheet" href="../../belajar.css?v=2">
+  <link rel="stylesheet" href="../biologi.css">
+  <script defer src="../../jenjang.js?v=3"></script>
+</head>
+<body>
+  <header class="study-header"><nav class="study-frame" aria-label="Navigasi Ruang Belajar">
+    <a class="study-brand" id="hub-link" href="../../"><img src="../../logo-ruang-belajar.svg" width="35" height="38" alt="">Ruang Belajar</a>
+    <a class="back-link" data-level-link href="../../"><span aria-hidden="true">&larr;</span> Peta belajar</a>
+  </nav></header>
+  <main class="study-frame catalog">
+    <section class="catalog-cover" aria-labelledby="catalog-title">
+      <div class="cover-copy">
+        <p class="category">Mata pelajaran</p>
+        <h1 id="catalog-title">Biologi<span class="dot">.</span></h1>
+        <p>Kenali kehidupan dari unit terkecilnya. Mulai dengan menjelajahi bagian dalam sel.</p>
+      </div>
+      <div class="greenhouse"><img src="../../bangunan/rumah-kaca.webp" width="840" height="442" alt="Rumah kaca di kawasan Biologi Ruang Belajar"></div>
+    </section>
+    <section class="course-list" aria-labelledby="course-heading">
+      <div class="list-heading">
+        <h2 id="course-heading">Pilihan materi</h2>
+        <label class="level-select">Jenjang belajar
+          <select id="level" data-navigation-only><option value="sd">SD</option><option value="smp">SMP</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select>
+        </label>
+      </div>
+      <a class="course-card" data-level-link href="../" aria-labelledby="cell-title cell-action">
+        <div class="cell-preview" aria-hidden="true"><img src="../../sel-tumbuhan.webp" width="800" height="620" alt=""><img src="../../sel-hewan.webp" width="800" height="620" alt=""></div>
+        <div class="card-copy">
+          <p class="category">Model 3D interaktif</p>
+          <h3 id="cell-title">Sel tumbuhan dan sel hewan</h3>
+          <p>Putar kedua model, pilih organel, dan bandingkan struktur serta fungsinya.</p>
+          <span class="open-course" id="cell-action">Buka materi <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </a>
+    </section>
+  </main>
+</body>
+</html>
