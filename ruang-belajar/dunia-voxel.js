@@ -245,7 +245,7 @@ const pins=document.getElementById('pins');
    dirty=true;lastPin=-1;request();
  }
  for(const l of locs){
-   if(l.id==='all')continue;
+   if(l.id==='all'||l.id==='energy')continue;
    const mark=document.createElement('button');mark.type='button';mark.className='pin';mark.innerHTML='<i></i>'+(l.short||l.name);
    mark.setAttribute('aria-label','Kunjungi '+l.name);
    if(l.type==='Pendidikan'){
