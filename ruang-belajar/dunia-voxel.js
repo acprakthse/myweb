@@ -191,7 +191,7 @@ const pins=document.getElementById('pins');
  function cap(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
  function focus(id,snap=false){
    const l=byId[id];if(!l)return;selected=id;
-   aim={x:l.x,y:l.y,z:l.z,ang:l.ang,el:l.el,d:l.d*(id==='all'?zoomFactor:Math.min(1.20,zoomFactor))};
+   aim={x:l.x,y:l.y,z:l.z,ang:l.ang,el:l.el,d:l.d*(id==='all'||id==='edu'?zoomFactor:Math.min(1.20,zoomFactor))};
    // Take the shorter way around north after a user has orbited several turns.
    aim.ang=view.ang+Math.atan2(Math.sin(aim.ang-view.ang),Math.cos(aim.ang-view.ang));
    if(snap||reduced)view={...aim};
@@ -201,7 +201,14 @@ const pins=document.getElementById('pins');
  for(const l of locs){
    if(l.id==='all')continue;
    const mark=document.createElement('button');mark.type='button';mark.className='pin';mark.innerHTML='<i></i>'+(l.short||l.name);
-   mark.setAttribute('aria-label','Kunjungi '+l.name);mark.onclick=()=>focus(l.id);pins.append(mark);markers.set(l.id,mark);
+   mark.setAttribute('aria-label','Kunjungi '+l.name);
+   if(l.type==='Pendidikan'){
+     mark.dataset.school=l.id;
+     mark.setAttribute('aria-label','Mata pelajaran '+(l.short||l.name));
+     mark.setAttribute('aria-controls','lesson-menu');
+     mark.setAttribute('aria-expanded','false');
+   }
+   mark.onclick=()=>choosePlace(l.id,mark);pins.append(mark);markers.set(l.id,mark);
  }
  function zoom(step){aim.d=cap(aim.d*step,5.5,140*zoomFactor);dirty=true;request();}
  document.getElementById('near').onclick=()=>zoom(.79);document.getElementById('far').onclick=()=>zoom(1.26);
@@ -234,21 +241,25 @@ const pins=document.getElementById('pins');
  });
  function resize(){
    const w=stage.clientWidth,h=stage.clientHeight;ratio=w/h;const k=cap(1.20/ratio,1,1.56);camera.fov=38+12*cap((1.12-ratio)/.54,0,1);
-   if(selected==='all' && zoomFactor!==k)aim.d=cap(aim.d*k/zoomFactor,5.5,140*k);zoomFactor=k;
+   if((selected==='all'||selected==='edu') && zoomFactor!==k)aim.d=cap(aim.d*k/zoomFactor,5.5,140*k);zoomFactor=k;
    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,Math.sqrt(1600000/(w*h))));
    renderer.setSize(w,h,false);camera.aspect=ratio;camera.updateProjectionMatrix();dirty=true;lastPin=-1;request();
  }
  function placePins(){
    const group=selected==='edu'||byId[selected].type==='Pendidikan',w=stage.clientWidth,h=stage.clientHeight,used=[];
-   for(const [id,el] of markers){
-     const l=byId[id],school=l.type==='Pendidikan',visible=selected==='all'?!school:group?school&&id!==selected:false;
+   // Reserve the selected school?s position before resolving label collisions.
+   const ordered = markers.has(selected) ? [selected, ...[...markers.keys()].filter(id => id !== selected)] : markers.keys();
+   for(const id of ordered){
+     const el=markers.get(id);
+     const l=byId[id],school=l.type==='Pendidikan',visible=selected==='all'?!school:group?school:false;
      if(!visible){el.hidden=true;continue;}
      proj.set(l.x,l.y+(school?2.1:id==='future'?8:id==='city'?7:id==='energy'?6:3.5),l.z).project(camera);
-     const x=(proj.x*.5+.5)*w,y=(-proj.y*.5+.5)*h,half=school?27:(l.name.length*3.6+13);
+     const x=(proj.x*.5+.5)*w,y=(-proj.y*.5+.5)*h,half=school?(id==='uni'?39:30):(l.name.length*3.6+13);
      // Avoid colliding labels on phones and keep the control rail available.
-     if(proj.z>1||proj.z< -1||x<half+4||x+half>w-50||y<24||y>h-29||used.some(p=>Math.abs(p.x-x)<p.half+half+4&&Math.abs(p.y-y)<27)){el.hidden=true;continue;}
+     if(proj.z>1||proj.z< -1||x<half+4||x+half>w-(y>h-165?55:5)||y<24||y>h-29||used.some(p=>Math.abs(p.x-x)<p.half+half+4&&Math.abs(p.y-y)<27)){el.hidden=true;continue;}
      used.push({x,y,half});el.hidden=false;el.style.left=x+'px';el.style.top=y+'px';
    }
+   if(!lessons.hidden) positionLessons(markers.get(selected));
  }
  function request(){if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);}
  function tick(now){
