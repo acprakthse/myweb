@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="icon" href="data:," />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Nusa Penida Isolated Microgrid — 3D White Model &amp; MILP Simulation</title>
 <style>
   :root {
@@ -12,7 +12,7 @@
     --vf-blue-dark: #134e80;
     --ink: #1b1e22;
     --muted: #5b626b;
-    --panel: rgba(252, 251, 248, 0.92);
+    --panel: rgba(252, 251, 248, 0.76);
     --border: rgba(27, 30, 34, 0.13);
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,19 +25,7 @@
     user-select: none;
   }
 
-  .viewport {
-    position: fixed; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: #9ea3aa;
-  }
-  .stage-frame {
-    position: relative;
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
-    box-shadow: 0 24px 64px rgba(15, 20, 28, 0.28);
-    background: #b4b8bd;
-    overflow: hidden;
-  }
+  .viewport { position: fixed; inset: 0; height: 100%; height: 100dvh; background: #b4b8bd; overflow: hidden; }
   #stageCanvas, #modelOverlay {
     display: block;
     width: 100%;
@@ -47,18 +35,14 @@
   #stageCanvas { touch-action: none; cursor: grab; }
   #stageCanvas:active { cursor: grabbing; }
   #modelOverlay { position: absolute; inset: 0; pointer-events: none; }
-  .camera-hint {
-    position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%);
-    padding: 4px 9px; border-radius: 5px; background: var(--panel);
-    font-size: 11px; color: var(--muted); pointer-events: none; text-align: center;
-  }
-
+  .camera-hint { font-size: .82rem; color: var(--muted); }
+  :focus-visible { outline: 2px solid var(--vf-blue-dark); outline-offset: 2px; }
+  button[hidden], [hidden] { display: none !important; }
   /* Top-left Mode & Simulation Connection Bar */
   .top-hud {
-    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); z-index: 20;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     pointer-events: none;
-    flex-wrap: wrap;
   }
   .hud-group {
     pointer-events: auto;
@@ -92,14 +76,16 @@
   .cam-select {
     font-family: "Inter", sans-serif; font-size: 12px; font-weight: 600;
     color: var(--ink); background: transparent; border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 8px; cursor: pointer; outline: none;
+    border-radius: 6px; padding: 5px 8px; cursor: pointer;
   }
 
   /* Bottom Player Control Bar */
-  .player-bar {
-    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
-    z-index: 20;
-    width: min(940px, calc(100vw - 28px));
+  .deck {
+    position: fixed; z-index: 10; bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    display: grid; gap: 6px; pointer-events: none;
+  }
+  .player-bar { pointer-events: auto;
     display: flex; align-items: center; gap: 10px;
     background: var(--panel);
     backdrop-filter: blur(12px);
@@ -120,14 +106,33 @@
   .ctrl-btn:hover { border-color: var(--vf-blue); color: var(--vf-blue); }
   .ctrl-btn.active { background: var(--vf-blue); border-color: var(--vf-blue); color: #ffffff; }
   .scrub {
-    flex: 1; height: 5px; cursor: pointer;
+    flex: 1; min-width: 0; height: 28px; cursor: pointer;
     accent-color: var(--vf-blue);
   }
   .time-readout {
     font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600;
     color: var(--ink); min-width: 126px; text-align: right; flex-shrink: 0;
   }
-  .quality-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .page-title { font-size: .92rem; line-height: 1.2; }
+  .modes { display: flex; gap: 4px; }
+  .settings { position: relative; flex: none; pointer-events: auto; }
+  .settings summary, .grid-details summary { cursor: pointer; color: var(--vf-blue-dark); font-size: .85rem; font-weight: 700; padding: 8px 12px; }
+  .settings summary { display: list-item; }
+  .settings-panel {
+    position: absolute; top: calc(100% + 5px); right: 0; width: min(335px, calc(100vw - 18px));
+    max-height: 65dvh; overflow: auto; display: flex; flex-wrap: wrap; padding: 10px; background: rgba(252,251,248,.94);
+  }
+  .camera-controls { display: flex; width: 100%; gap: 8px; align-items: center; font-size: .85rem; }
+  .grid-details { display: block; width: fit-content; max-width: 100%; padding: 0; pointer-events: auto; }
+  .grid-details[open] { width: min(440px, 100%); }
+  .grid-details .info-body { padding: 0 12px 10px; max-height: 34dvh; overflow-y: auto; font-size: .85rem; line-height: 1.4; }
+  .info-body ol { padding-left: 1.5rem; margin-top: 6px; }
+  .info-body li { margin-top: 4px; }
+  .info-body strong { margin-right: .5em; }
+  #telemetry { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+  #dispatchStep { font-family: monospace; color: var(--vf-blue-dark); }
+  #dispatchChart { display: block; width: 100%; height: 40px; margin-top: 4px; }
+  .mode-btn, .ctrl-btn { min-height: 34px; }
 
   /* Loading veil */
   .loading-veil {
@@ -145,12 +150,22 @@
     animation: slide 1.05s ease-in-out infinite alternate;
   }
   @keyframes slide { from { transform: translateX(0); } to { transform: translateX(120%); } }
-  @media (max-width: 780px) {
-    .top-hud { left: 8px; right: 8px; top: 8px; gap: 4px; }
-    .hud-group { flex-wrap: wrap; max-width: 100%; }
-    .player-bar { flex-wrap: wrap; gap: 5px; }
-    .player-bar .scrub { min-width: 60px; }
-    .camera-hint { bottom: 86px; width: max-content; max-width: 92vw; }
+  @media (max-width: 650px) {
+    .top-hud { gap: 4px; }
+    .home-link { font-size: 0; padding: 4px; }
+    .home-link::before { content: "\2190"; font-size: 1rem; }
+    .page-title { font-size: .83rem; }
+    .player-bar { display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; gap: 3px; padding: 4px; }
+    .mode-btn { padding: 5px 7px; }
+    #playBtn { justify-content: center; }
+    .time-readout { min-width: 0; font-size: .73rem; }
+    .modes { display: contents; }
+    .scrub { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 24px; }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    .deck { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+    .grid-details[open] { width: min(38vw, 390px); }
+    .grid-details .info-body { max-height: 40dvh; }
   }
   .loading-veil.done { visibility: hidden; }
   .loading-veil.done .loading-bar > span { animation: none; }
@@ -164,51 +179,66 @@
   <div class="loading-bar"><span></span></div>
 </div>
 
-<!-- Top Mode & MILP Connection HUD -->
-<div class="top-hud">
+<header class="top-hud">
   <div class="hud-group">
     <a class="home-link" href="/">← ardiancandra.com</a>
     <span class="hud-sep"></span>
-    <button type="button" class="mode-btn active" id="modeStoryBtn" title="Choreographed 12s White Model explainer">
-      01 · Story Explainer (12s)
-    </button>
-    <button type="button" class="mode-btn" id="modeSimBtn" title="Drive the 3D model directly from 48h Rolling-Horizon MILP dispatch">
-      02 · Live MILP Dispatch (<span id="stepCountLbl">336</span> steps)
-    </button>
-    <span class="hud-sep"></span>
-    <label for="camPreset" style="font-size:11px;font-weight:600;color:var(--muted);padding-left:4px;">Camera</label>
-    <select id="camPreset" class="cam-select" title="Camera angle">
-      <option value="auto">Crane Path (Auto)</option>
-      <option value="free">Free Orbit</option>
-      <option value="overview">Island Overview</option>
-      <option value="pv_bess">PLTS Suana &amp; BESS</option>
-      <option value="pltd">PLTD Kutampi &amp; 20 kV Bus</option>
-      <option value="feeder">Penyulang 20 kV · R / S / T</option>
-      <option value="load">Coastal Village &amp; Harbour</option>
-    </select>
+    <h1 class="page-title">Nusa Penida · 20 kV Microgrid</h1>
   </div>
+  <details class="settings" id="settings">
+    <summary class="hud-group">Controls</summary>
+    <div class="hud-group settings-panel">
+      <label class="camera-controls">Camera
+        <select id="camPreset" class="cam-select" title="Camera angle">
+          <option value="auto">Crane Path (Auto)</option>
+          <option value="free">Free Orbit</option>
+          <option value="overview">Island Overview</option>
+          <option value="pv_bess">PLTS Suana &amp; BESS</option>
+          <option value="pltd">PLTD Kutampi &amp; 20 kV Bus</option>
+          <option value="feeder">Penyulang 20 kV · R / S / T</option>
+          <option value="load">Coastal Village &amp; Harbour</option>
+        </select>
+      </label>
+      <button type="button" class="ctrl-btn active" id="loopBtn" title="Loop playback">↻ Loop</button>
+      <button type="button" class="ctrl-btn active" id="soundBtn" aria-pressed="true" title="Toggle synthesized Web Audio score">🔊 Sound On</button>
+      <button type="button" class="ctrl-btn active" id="labelsBtn" aria-pressed="true">Labels</button>
+      <button type="button" class="ctrl-btn" id="fullBtn" aria-pressed="false" hidden>Full screen</button>
+      <div class="camera-hint" id="cameraHint">Drag to orbit · Shift + drag to pan · Scroll or pinch to zoom</div>
+    </div>
+  </details>
+</header>
 
-</div>
+<main class="viewport">
+  <canvas id="stageCanvas" tabindex="0" aria-label="Interactive Nusa Penida model" aria-describedby="cameraHint"></canvas>
+  <canvas id="modelOverlay" aria-hidden="true"></canvas>
+</main>
 
-<!-- 1920x1080 Architectural Stage -->
-<div class="viewport">
-  <div class="stage-frame">
-    <canvas id="stageCanvas" tabindex="0" aria-label="Interactive Nusa Penida model" aria-describedby="cameraHint"></canvas>
-    <canvas id="modelOverlay" aria-hidden="true"></canvas>
+<div class="deck">
+  <details class="hud-group grid-details" id="gridDetails">
+    <summary>Microgrid details</summary>
+    <div class="info-body">
+      <p>PV, BESS &amp; diesel dispatch in harmony</p>
+      <ol id="gridNodes"></ol>
+      <div id="telemetry" hidden>
+        <p id="dispatchStep"></p>
+        <p id="dispatchCost"></p>
+        <canvas id="dispatchChart" width="720" height="80" role="img" aria-label="Dispatch timeline with load in black and solar generation in blue"></canvas>
+      </div>
+    </div>
+  </details>
+  <div class="player-bar">
+    <div class="modes" role="group" aria-label="Simulation mode">
+      <button type="button" class="mode-btn active" id="modeStoryBtn" aria-pressed="true" title="Choreographed 12s White Model explainer">
+        Story
+      </button>
+      <button type="button" class="mode-btn" id="modeSimBtn" aria-pressed="false" title="Drive the 3D model directly from 48h Rolling-Horizon MILP dispatch">
+        MILP
+      </button>
+    </div>
+    <button type="button" class="ctrl-btn active" id="playBtn">❚❚ Pause</button>
+    <input type="range" class="scrub" id="scrubSlider" aria-label="Playback position" min="0" max="12" step="0.01" value="0" />
+    <span class="time-readout" id="timeReadout">00.0s / 12.0s</span>
   </div>
-</div>
-
-<div class="camera-hint" id="cameraHint">Drag to orbit · Shift + drag to pan · Scroll or pinch to zoom</div>
-
-<!-- Bottom Player Bar -->
-<div class="player-bar">
-  <button type="button" class="ctrl-btn active" id="playBtn">❚❚ Pause</button>
-  <input type="range" class="scrub" id="scrubSlider" aria-label="Playback position" min="0" max="12" step="0.01" value="0" />
-  <span class="time-readout" id="timeReadout">00.0s / 12.0s</span>
-  <button type="button" class="ctrl-btn active" id="loopBtn" title="Loop playback">↻ Loop</button>
-  <button type="button" class="ctrl-btn active" id="soundBtn" aria-pressed="true" title="Toggle synthesized Web Audio score">🔊 Sound On</button>
-  <button type="button" class="ctrl-btn active" id="labelsBtn" aria-pressed="true">Labels</button>
-  <span class="quality-label">Full HD · 1080p</span>
 </div>
 
 <!-- Embedded Nusa Penida MILP Dispatch Dataset (from output/dispatch_results.csv & economic_summary.csv) -->
@@ -410,7 +440,7 @@ function showModelError(error) {
     renderer.shadowMap.needsUpdate = true;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(style.render.background);
-    const camera = new THREE.PerspectiveCamera(style.render.fov, 16 / 9, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(style.render.fov, 1, 0.1, 200);
     const controls = new THREE.OrbitControls(camera, canvas);
     controls.minDistance = 4;
     controls.maxDistance = 50;
@@ -423,26 +453,32 @@ function showModelError(error) {
     const ctx = overlay.getContext('2d');
     const stage = { THREE, K, renderer, scene, camera, controls, duration: style.duration };
     const api = style.build(stage);
+    let labelWidth = 1, labelHeight = 1;
     stage.resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (canvas.width !== 1920 || canvas.height !== 1080) renderer.setSize(1920, 1080, false);
-      camera.aspect = 16 / 9;
+      const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Match the viewport shape while keeping the original Full HD rendering budget.
+      renderer.setPixelRatio(Math.min(dpr, Math.sqrt(1920 * 1080 / (width * height))));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      // Preserve the east-west span of the island on a portrait screen.
+      camera.zoom = Math.min(1, camera.aspect / 1.55);
       camera.updateProjectionMatrix();
-      // Keep labels at viewport resolution, independently of the 3D pixel budget.
-      const labelScale = Math.min(window.devicePixelRatio || 1, 2);
-      overlay.width = Math.max(1, Math.min(2560, Math.round(rect.width * labelScale)));
-      overlay.height = Math.max(1, Math.round(overlay.width * rect.height / Math.max(1, rect.width)));
-      ctx.setTransform(overlay.width / 1920, 0, 0, overlay.height / 1080, 0, 0);
+
+      overlay.width = Math.round(width * dpr);
+      overlay.height = Math.round(height * dpr);
+      const unit = Math.max(.56, Math.min(1, width / 1920));
+      labelWidth = width / unit;
+      labelHeight = height / unit;
+      ctx.setTransform(overlay.width / labelWidth, 0, 0, overlay.height / labelHeight, 0, 0);
     };
     stage.seek = (t) => {
       api.update(t);
       renderer.render(scene, camera);
-      ctx.clearRect(0, 0, 1920, 1080);
-      if (SIM.labels) {
-        ctx.save();
-        api.overlay(ctx, t, 1920, 1080);
-        ctx.restore();
-      }
+      ctx.clearRect(0, 0, labelWidth, labelHeight);
+      ctx.save();
+      api.overlay(ctx, t, labelWidth, labelHeight);
+      ctx.restore();
     };
     return stage;
   };
@@ -698,8 +734,6 @@ const SIM = {
     }
     this.maxLoad = mLoad;
     this.maxPv = Math.max(2650, mPv);
-    const lbl = document.getElementById('stepCountLbl');
-    if (lbl) lbl.textContent = String(this.rows.length);
   },
 
   // Continuous interpolated readout at normalized u in [0, 1] across all MILP rows
@@ -746,7 +780,6 @@ let styleObj = null;
   // Vattenfall Blue — the ONE saturated colour reserved strictly for energy flow & active dispatch
   const ACCENT = '#1a78c2';
   const ACCENT_HEX_UI = '#2071b5';
-  const TITLE = ['NUSA PENIDA · 20 kV ISOLATED GRID', 'PV, BESS & diesel dispatch in harmony'];
 
   // Story schedule (seconds on the 12s explainer clock)
   const T = {
@@ -765,10 +798,9 @@ let styleObj = null;
     { key: 'pv',   name: 'PLTS SUANA',        note: '3.5 MWac solar PV · 0% curtailment', at: 0.65, off: [-255, -165] },
     { key: 'bess', name: 'SUANA BESS',        note: '2.0 MW / 2.2 MWh · ≥700 kW reserve', at: 3.35, off: [-190, -185] },
     { key: 'pltd', name: 'PLTD KUTAMPI',      note: 'PLN MFO + Panca Bina B50 gensets',   at: 5.55, off: [-265, 175] },
-    { key: 'bus',  name: '20 kV ISLAND BUS',  note: '3-phase feeder · R / S / T',        at: 7.10, off: [-65, -195] },
+    { key: 'bus',  name: '20 kV ISLAND BUS',  note: '3-phase feeder · R / S / T',        at: 7.10, off: [18, -128] },
     { key: 'load', name: 'NUSA PENIDA LOAD',  note: '8.3–14.0 MW · LCOE $0.108/kWh',      at: 9.05, off: [-95, 185] },
   ];
-  const TITLE_OUT = 7.8;
   const PV_COLS = 4, PV_ROWS = 3;
   const panelAt = (c, r) => T.panels + (c + r * 0.65) * T.panelStep;
 
@@ -1341,6 +1373,27 @@ let styleObj = null;
         ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y);
       };
 
+      const details = document.getElementById('gridDetails');
+      const nodeList = document.getElementById('gridNodes');
+      const notes = STEPS.map(step => {
+        const li = document.createElement('li'), name = document.createElement('strong'), note = document.createElement('span');
+        name.textContent = step.name;
+        note.textContent = step.note;
+        li.append(name, note);
+        nodeList.append(li);
+        return note;
+      });
+      const dispatchStep = document.getElementById('dispatchStep');
+      const dispatchCost = document.getElementById('dispatchCost');
+      const chart = document.getElementById('dispatchChart');
+      const chartContext = chart.getContext('2d');
+      function updateNotes(values) {
+        notes.forEach((note, i) => {
+          const value = values ? values[i] : STEPS[i].note;
+          if (note.textContent !== value) note.textContent = value;
+        });
+      }
+
       function drawLeaderLabel(ctx, step, i, p, dynNote, activeBadge, W, H) {
         if (p <= 0) return;
         const noteText = dynNote || step.note;
@@ -1348,12 +1401,12 @@ let styleObj = null;
         ctx.font = '500 23px "Inter", Arial, sans-serif'; ctx.letterSpacing = '0px'; const wText = Math.max(wName, ctx.measureText(noteText).width), R = 22;
         const a = px(anchors[step.key], W, H);
         if (pv3.z < -1 || pv3.z > 1 || Math.abs(pv3.x) > 1 || Math.abs(pv3.y) > 1) return;
+        const compact = S.renderer.domElement.clientWidth < 920 || S.renderer.domElement.clientHeight < 500;
+        const offset = compact ? 0.38 : 1;
         const c = [
-          K.clamp(a[0] + step.off[0], 54 + R, W - 54 - R - 16 - wText),
-          K.clamp(a[1] + step.off[1], 88 + R, H - 135)
+          K.clamp(a[0] + step.off[0] * offset, R + 10, W - R - (compact ? 10 : wText + 22)),
+          K.clamp(a[1] + step.off[1] * offset, 96, H - 110)
         ];
-        // Keep labels above the telemetry card when their text overlaps its left-hand column.
-        if (SIM.mode === 'sim' && c[0] - R < 574 && c[1] + 52 > H - 238) c[1] = H - 290;
         const d = Math.max(1e-3, Math.hypot(a[0] - c[0], a[1] - c[1])), ux = (a[0] - c[0]) / d, uy = (a[1] - c[1]) / d;
         const grow = K.ease.out(K.clamp(p / 0.45)), ex = a[0] - ux * Math.max(0, d - R) * grow, ey = a[1] - uy * Math.max(0, d - R) * grow;
 
@@ -1376,6 +1429,7 @@ let styleObj = null;
         ctx.fillStyle = activeBadge ? '#ffffff' : INK;
         ctx.fillText(String(i + 1), c[0], c[1] + 1);
 
+        if (compact) { ctx.globalAlpha = 1; return; }
         const tx = c[0] + R + 15 - (1 - K.ease.out(K.clamp((p - 0.4) / 0.5))) * 12;
         ctx.textAlign = 'left';
         ctx.font = '700 30px "Inter", Arial, sans-serif'; ctx.letterSpacing = '2.5px';
@@ -1594,18 +1648,10 @@ let styleObj = null;
         overlay(ctx, t, W, H) {
           const isSim = SIM.mode === 'sim';
 
+          if (!SIM.labels && !details.open) return;
           if (!isSim) {
-            // Story Mode Labels & Top-Right Title Card
-            STEPS.forEach((s, i) => drawLeaderLabel(ctx, s, i, K.seg(t, s.at, s.at + 0.6), null, false, W, H));
-            const ta = 1 - K.seg(t, TITLE_OUT, TITLE_OUT + 0.6);
-            if (ta > 0.01) {
-              ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK;
-              ctx.font = '600 26px "IBM Plex Mono", monospace'; ctx.letterSpacing = '4px';
-              ctx.globalAlpha = 0.75 * ta; ctx.fillText(TITLE[0], W - 64, 126);
-              ctx.font = '700 42px "Inter", Arial, sans-serif'; ctx.letterSpacing = '0px';
-              ctx.globalAlpha = ta; ctx.fillText(TITLE[1], W - 66, 176);
-              ctx.globalAlpha = 1;
-            }
+            if (details.open) updateNotes(null);
+            if (SIM.labels) STEPS.forEach((s, i) => drawLeaderLabel(ctx, s, i, K.seg(t, s.at, s.at + 0.6), null, false, W, H));
           } else {
             // Live MILP Simulation Mode: Real kW / SoC / Unit Commitment on every node + Telemetry Strip
             const d = SIM.sampleAt(t / S.duration);
@@ -1629,52 +1675,43 @@ let styleObj = null;
               true,
               true,
             ];
-            STEPS.forEach((s, i) => drawLeaderLabel(ctx, s, i, 1.0, dynNotes[i], actives[i], W, H));
-
-            // Crisp Architectural Telemetry Card (Bottom-Left above player bar)
-            const bx = 54, by = H - 238, bwCard = 520, bhCard = 136;
-            ctx.fillStyle = 'rgba(252, 251, 248, 0.90)';
-            ctx.strokeStyle = 'rgba(27, 30, 34, 0.18)';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.roundRect(bx, by, bwCard, bhCard, 12); ctx.fill(); ctx.stroke();
-
-            ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-            ctx.font = '600 20px "IBM Plex Mono", monospace'; ctx.fillStyle = ACCENT_HEX_UI;
-            ctx.fillText(`STEP ${String(d.step + 1).padStart(3, '0')}/${SIM.rows.length} · ${d.timestamp} WITA`, bx + 20, by + 32);
-
-            const lcoePvBess = Number(SIM.econ.lcoe_pv_bess_usd_kwh || 0.108).toFixed(3);
+            if (SIM.labels) STEPS.forEach((s, i) => drawLeaderLabel(ctx, s, i, 1, dynNotes[i], actives[i], W, H));
+            if (!details.open) return;
+            updateNotes(dynNotes);
+            dispatchStep.textContent = `STEP ${String(d.step + 1).padStart(3, '0')}/${SIM.rows.length} · ${d.timestamp} WITA`;
+            const lcoe = Number(SIM.econ.lcoe_pv_bess_usd_kwh || 0.108).toFixed(3);
             const bpp = Number(SIM.econ.diesel_bpp_avg_usd_kwh || 0.249).toFixed(3);
-            ctx.font = '600 18px "Inter", Arial, sans-serif'; ctx.fillStyle = '#3a4048';
-            ctx.fillText(`PV+BESS LCOE $${lcoePvBess}/kWh  vs  PLTD BPP $${bpp}/kWh (-56.6%)`, bx + 20, by + 60, bwCard - 40);
+            dispatchCost.textContent = `PV+BESS LCOE $${lcoe}/kWh vs PLTD BPP $${bpp}/kWh (-56.6%)`;
 
-            // Mini 336-step Load & PV sparkline inside telemetry card
-            const sx = bx + 20, sy = by + 76, sw = bwCard - 40, sh = 44;
-            ctx.fillStyle = 'rgba(32, 113, 181, 0.07)';
-            ctx.fillRect(sx, sy, sw, sh);
+            // The chart lives in the floating panel and is independent of the camera.
+            const sx = 0, sy = 0, sw = chart.width, sh = chart.height;
+            chartContext.clearRect(0, 0, sw, sh);
+            chartContext.fillStyle = 'rgba(32, 113, 181, 0.07)';
+            chartContext.fillRect(sx, sy, sw, sh);
             const rows = SIM.rows, n = rows.length, IL = SIM.idx.load_kw, IP = SIM.idx.pv_used_kw;
             const stride = Math.max(1, Math.ceil(n / sw));
             const xAt = k => sx + k * sw / Math.max(1, n - 1);
             // PV filled area in Vattenfall Blue
-            ctx.beginPath(); ctx.moveTo(sx, sy + sh);
+            chartContext.beginPath(); chartContext.moveTo(sx, sy + sh);
             for (let k = 0; k < n; k += stride) {
               const xx = xAt(k);
               const yy = sy + sh - ((+rows[k][IP] || 0) / SIM.maxLoad) * sh;
-              ctx.lineTo(xx, yy);
+              chartContext.lineTo(xx, yy);
             }
-            ctx.lineTo(sx + sw, sy + sh); ctx.closePath();
-            ctx.fillStyle = 'rgba(32, 113, 181, 0.38)'; ctx.fill();
+            chartContext.lineTo(sx + sw, sy + sh); chartContext.closePath();
+            chartContext.fillStyle = 'rgba(32, 113, 181, 0.38)'; chartContext.fill();
             // Load curve in crisp ink
-            ctx.beginPath();
+            chartContext.beginPath();
             for (let k = 0; k < n; k += stride) {
               const xx = xAt(k);
               const yy = sy + sh - ((+rows[k][IL] || 0) / SIM.maxLoad) * sh;
-              if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+              if (k === 0) chartContext.moveTo(xx, yy); else chartContext.lineTo(xx, yy);
             }
-            ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+            chartContext.strokeStyle = INK; chartContext.lineWidth = 1.8; chartContext.stroke();
             // Playhead cursor
             const cx = sx + K.clamp(t / S.duration, 0, 1) * sw;
-            ctx.strokeStyle = ACCENT_HEX_UI; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(cx, sy - 3); ctx.lineTo(cx, sy + sh + 3); ctx.stroke();
+            chartContext.strokeStyle = ACCENT_HEX_UI; chartContext.lineWidth = 2.5;
+            chartContext.beginPath(); chartContext.moveTo(cx, sy - 3); chartContext.lineTo(cx, sy + sh + 3); chartContext.stroke();
           }
         },
       };
@@ -1755,6 +1792,30 @@ let currentT = 0;
 let lastNow = performance.now();
 let frameId = 0;
 let dirty = true;
+
+const settings = document.getElementById('settings');
+document.addEventListener('pointerdown', event => {
+  if (settings.open && !settings.contains(event.target)) settings.open = false;
+});
+settings.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    settings.open = false;
+    settings.querySelector('summary').focus();
+  }
+});
+const fullBtn = document.getElementById('fullBtn');
+fullBtn.hidden = !document.fullscreenEnabled;
+fullBtn.addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (error) { console.warn('Fullscreen unavailable', error); }
+});
+document.addEventListener('fullscreenchange', () => {
+  fullBtn.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
+  fullBtn.classList.toggle('active', Boolean(document.fullscreenElement));
+});
+document.getElementById('gridDetails').addEventListener('toggle', invalidate);
 
 const playBtn = document.getElementById('playBtn');
 const scrubSlider = document.getElementById('scrubSlider');
@@ -1837,6 +1898,9 @@ const camPreset = document.getElementById('camPreset');
 
 function switchMode(mode) {
   SIM.mode = mode;
+  document.getElementById('telemetry').hidden = mode !== 'sim';
+  modeStoryBtn.setAttribute('aria-pressed', String(mode === 'story'));
+  modeSimBtn.setAttribute('aria-pressed', String(mode === 'sim'));
   S.duration = mode === 'sim' ? SIM_DURATION : STORY_DURATION;
   window.DURATION = S.duration;
   currentT = 0;
