@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d34">
-  <meta name="description" content="Pilih jenjang dan tema di Ruang Belajar. Mulai dari Biologi untuk menjelajahi sel tumbuhan dan sel hewan dalam 3D.">
+  <meta name="description" content="Pilih jenjang dan tema di Ruang Belajar. Jelajahi Energi Terbarukan, Biologi, Fisika, Kimia, dan Matematika.">
   <title>Ruang Belajar · Ardian Candra</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="./belajar.css">
-  <script defer src="./jenjang.js"></script>
+  <link rel="stylesheet" href="./belajar.css?v=2">
+  <script defer src="./jenjang.js?v=2"></script>
 </head>
 <body>
   <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><span aria-current="page">Ruang Belajar</span></nav></header>
   <main class="wrap hub">
-    <h1>Ruang Belajar<span class="dot">.</span></h1>
-    <p class="intro">Pilih jenjang dan tema yang ingin kamu pelajari.</p>
-    <form action="./biologi/" method="get">
+    <div class="catalog-heading">
+      <div><h1>Ruang Belajar<span class="dot">.</span></h1>
+        <p class="intro">Pilih jenjang, lalu masuk ke bangunan untuk menjelajahi materinya.</p>
+      </div>
       <fieldset class="level-picker">
         <legend>Jenjang belajar</legend>
         <div class="segments">
@@ -25,19 +26,49 @@
           <label><input type="radio" name="jenjang" value="kuliah"><span>Kuliah</span></label>
         </div>
       </fieldset>
-      <article class="theme-card">
-        <div class="theme-copy">
-          <p class="subject">Biologi</p>
-          <h2>Sel tumbuhan<br> dan sel hewan</h2>
-          <p id="objective" aria-live="polite">Kenali bagian sel dan temukan apa yang membedakan sel daun dari sel hewan.</p>
-          <button class="primary" type="submit">Mulai belajar</button>
+    </div>
+    <nav class="campus" aria-label="Tema materi belajar">
+      <a class="building energi" data-theme="energi" href="/simply-tech/csp">
+        <div class="diorama"><img src="./bangunan/pembangkit-surya.webp" width="840" height="442" alt=""></div>
+        <div class="building-copy">
+          <span class="building-name">Pembangkit surya</span>
+          <h2>Energi Terbarukan</h2>
+          <p>Ikuti perjalanan cahaya matahari hingga menjadi listrik.</p>
         </div>
-        <div class="specimens" aria-hidden="true">
-          <img class="specimen plant" src="./sel-tumbuhan.webp" alt="">
-          <img class="specimen animal" src="./sel-hewan.webp" alt="">
+      </a>
+      <a class="building biologi" data-theme="biologi" href="./biologi/">
+        <div class="diorama"><img src="./bangunan/rumah-kaca.webp" width="840" height="442" alt=""></div>
+        <div class="building-copy">
+          <span class="building-name">Laboratorium &amp; rumah kaca</span>
+          <h2>Biologi</h2>
+          <p>Amati perbedaan sel tumbuhan dan sel hewan dalam 3D.</p>
         </div>
-      </article>
-    </form>
+      </a>
+      <a class="building fisika" data-theme="fisika" href="/simply-tech/orbita">
+        <div class="diorama"><img src="./bangunan/observatorium.webp" width="840" height="442" alt=""></div>
+        <div class="building-copy">
+          <span class="building-name">Observatorium</span>
+          <h2>Fisika</h2>
+          <p>Jelajahi planet dan amati geraknya mengelilingi Matahari.</p>
+        </div>
+      </a>
+      <a class="building kimia" data-theme="kimia" href="./kimia/">
+        <div class="diorama"><img src="./bangunan/laboratorium-kimia.webp" width="840" height="442" alt=""></div>
+        <div class="building-copy">
+          <span class="building-name">Laboratorium kimia</span>
+          <h2>Kimia</h2>
+          <p>Bandingkan susunan molekul air pada es, air cair, dan uap.</p>
+        </div>
+      </a>
+      <a class="building matematika" data-theme="matematika" href="./matematika/">
+        <div class="diorama"><img src="./bangunan/paviliun-geometri.webp" width="840" height="442" alt=""></div>
+        <div class="building-copy">
+          <span class="building-name">Paviliun geometri</span>
+          <h2>Matematika</h2>
+          <p>Susun balok dan hitung berapa kubus satuan yang mengisinya.</p>
+        </div>
+      </a>
+    </nav>
   </main>
 </body>
 </html>

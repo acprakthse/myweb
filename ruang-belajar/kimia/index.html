@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d34">
+  <title>Tiga wujud air · Kimia · Ruang Belajar</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="../belajar.css?v=2">
+  <script defer src="../jenjang.js?v=2"></script>
+  <script defer src="./model.js"></script>
+</head>
+<body>
+  <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><a id="hub-link" href="../">Ruang Belajar</a><span>/</span><span aria-current="page">Kimia</span></nav></header>
+  <main class="wrap lesson">
+    <div class="lesson-heading"><div><h1>Tiga wujud air<span class="dot">.</span></h1><p class="intro">Amati bagaimana molekul air tersusun dan bergerak ketika wujudnya berubah.</p></div>
+      <label class="level-select">Jenjang belajar <select id="level"><option value="sd">SD</option><option value="smp">SMP</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select></label>
+    </div>
+    <section class="lab-sheet">
+      <figure class="experiment water">
+        <canvas id="water" width="700" height="400" role="img" aria-label="Model molekul es">Molekul es tersusun teratur dan bergetar di sekitar posisi tetap.</canvas>
+        <figcaption>Model dua dimensi. Satu molekul H₂O terdiri atas satu atom oksigen (biru) dan dua atom hidrogen (putih).</figcaption>
+      </figure>
+      <div class="lab-panel">
+        <h2>Pilih wujud</h2>
+        <div class="choices" role="group" aria-label="Wujud air">
+          <button type="button" data-state="solid" aria-pressed="true">Es</button>
+          <button type="button" data-state="liquid" aria-pressed="false">Air cair</button>
+          <button type="button" data-state="gas" aria-pressed="false">Uap air</button>
+        </div>
+        <article aria-live="polite"><h3 id="state-name">Es</h3><p id="observation">Molekul air tetap bergerak saat menjadi es.</p></article>
+        <button id="motion" class="lab-button" type="button">Jeda gerak</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

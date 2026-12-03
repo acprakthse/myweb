@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d34">
+  <title>Volume balok · Matematika · Ruang Belajar</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="../belajar.css?v=2">
+  <script defer src="../jenjang.js?v=2"></script>
+  <script defer src="./model.js"></script>
+</head>
+<body>
+  <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><a id="hub-link" href="../">Ruang Belajar</a><span>/</span><span aria-current="page">Matematika</span></nav></header>
+  <main class="wrap lesson">
+    <div class="lesson-heading"><div><h1>Volume balok<span class="dot">.</span></h1><p class="intro">Ubah ukuran balok dan hitung banyaknya kubus satuan yang mengisi ruangnya.</p></div>
+      <label class="level-select">Jenjang belajar <select id="level"><option value="sd">SD</option><option value="smp">SMP</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select></label>
+    </div>
+    <section class="lab-sheet">
+      <figure class="experiment volume">
+        <canvas id="block" width="700" height="400" role="img" aria-label="Balok dengan panjang 4, lebar 3, dan tinggi 2 sentimeter">Balok 4 × 3 × 2 cm berisi 24 kubus satuan.</canvas>
+        <figcaption>Setiap kubus kecil memiliki rusuk 1 cm dan volume 1 cm³.</figcaption>
+      </figure>
+      <div class="lab-panel">
+        <h2>Ukuran balok</h2>
+        <div class="dimensions">
+          <label for="length">Panjang <output id="length-value" for="length">4 cm</output></label>
+          <input id="length" type="range" min="1" max="8" value="4">
+          <label for="width">Lebar <output id="width-value" for="width">3 cm</output></label>
+          <input id="width" type="range" min="1" max="8" value="3">
+          <label for="height">Tinggi <output id="height-value" for="height">2 cm</output></label>
+          <input id="height" type="range" min="1" max="8" value="2">
+        </div>
+        <article aria-live="polite"><h3 id="result">4 × 3 × 2 = 24 cm³</h3><p id="observation"></p></article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

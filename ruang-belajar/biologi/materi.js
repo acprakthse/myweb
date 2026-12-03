@@ -73,7 +73,6 @@ const levels = ['sd', 'smp', 'sma', 'kuliah'];
 const levelControl = document.getElementById('level');
 const structureList = document.getElementById('structures');
 let currentStructure = 'all';
-levelControl.value = entryLevel;
 for (const [key, part] of Object.entries(structures)) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -104,12 +103,4 @@ function selectStructure(key) {
   }
   document.dispatchEvent(new CustomEvent('structurechange', { detail: key }));
 }
-function updateLevel() {
-  const url = new URL(location.href);
-  url.searchParams.set('jenjang', levelControl.value);
-  history.replaceState(null, '', url);
-  document.getElementById('hub-link').href = '../?jenjang=' + levelControl.value;
-  selectStructure(currentStructure);
-}
-levelControl.addEventListener('change', updateLevel);
-updateLevel();
+setupLessonLevel(() => selectStructure(currentStructure));

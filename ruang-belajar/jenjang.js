@@ -1,20 +1,70 @@
 'use strict';
-const learningGoals = {
-  sd: 'Kenali bagian sel dan temukan apa yang membedakan sel daun dari sel hewan.',
-  smp: 'Bandingkan bagian kedua sel dan hubungkan setiap organel dengan tugasnya.',
-  sma: 'Telusuri hubungan antara struktur sel, fotosintesis, respirasi, dan keseimbangan air.',
-  kuliah: 'Bandingkan kompartemen sel, transpor membran, dan aliran energi pada dua sel eukariotik.'
-};
+const studyLevels = ['sd', 'smp', 'sma', 'kuliah'];
 const requestedLevel = new URLSearchParams(location.search).get('jenjang');
-const entryLevel = Object.hasOwn(learningGoals, requestedLevel) ? requestedLevel : 'sd';
+const entryLevel = studyLevels.includes(requestedLevel) ? requestedLevel : 'sd';
+
+function setupLessonLevel(update) {
+  const select = document.getElementById('level');
+  select.value = entryLevel;
+  function sync() {
+    const url = new URL(location.href);
+    url.searchParams.set('jenjang', select.value);
+    history.replaceState(null, '', url);
+    document.getElementById('hub-link').href = '../?jenjang=' + select.value;
+    update(select.value);
+  }
+  select.addEventListener('change', sync);
+  sync();
+}
+
 const levelPicker = document.querySelector('.level-picker');
 if (levelPicker) {
-  const updateGoal = () => {
-    const value = levelPicker.querySelector('input:checked').value;
-    document.getElementById('objective').textContent = learningGoals[value];
+  const tasks = {
+    energi: [
+      'Ikuti perjalanan cahaya matahari hingga menjadi listrik.',
+      'Telusuri perubahan energi pada cermin, menara, dan turbin.',
+      'Hubungkan penyimpanan kalor dengan produksi uap dan kerja turbin.',
+      'Telusuri perpindahan kalor dan dua sirkuit fluida pada pembangkit CSP.'
+    ],
+    biologi: [
+      'Amati perbedaan sel tumbuhan dan sel hewan dalam 3D.',
+      'Hubungkan bagian sel tumbuhan dan sel hewan dengan tugasnya.',
+      'Bandingkan organel untuk memahami fotosintesis dan respirasi.',
+      'Pelajari kompartemen sel, transpor membran, dan aliran energi.'
+    ],
+    fisika: [
+      'Jelajahi planet dan amati geraknya mengelilingi Matahari.',
+      'Bandingkan rotasi dan revolusi planet di tata surya.',
+      'Amati kaitan jarak orbit dengan lama revolusi planet.',
+      'Telusuri gerak orbit planet dalam model tata surya.'
+    ],
+    kimia: [
+      'Amati air dalam bentuk es, cairan, dan uap.',
+      'Bandingkan susunan dan gerak molekul dalam tiga wujud air.',
+      'Hubungkan perubahan wujud air dengan gaya antarmolekul.',
+      'Tinjau mobilitas molekul dan keseimbangan antarfase air.'
+    ],
+    matematika: [
+      'Hitung berapa kubus satuan yang mengisi sebuah balok.',
+      'Ubah panjang, lebar, dan tinggi untuk menghitung volume.',
+      'Bandingkan pengaruh skala panjang terhadap volume balok.',
+      'Amati perubahan volume ketika satu dimensi balok berubah.'
+    ]
   };
+  function updateCatalog() {
+    const level = levelPicker.querySelector('input:checked').value;
+    const url = new URL(location.href);
+    url.searchParams.set('jenjang', level);
+    history.replaceState(null, '', url);
+    for (const link of document.querySelectorAll('[data-theme]')) {
+      link.querySelector('p').textContent = tasks[link.dataset.theme][studyLevels.indexOf(level)];
+      if (['biologi', 'kimia', 'matematika'].includes(link.dataset.theme)) {
+        link.href = './' + link.dataset.theme + '/?jenjang=' + level;
+      }
+    }
+  }
   levelPicker.querySelector('input[value="' + entryLevel + '"]').checked = true;
-  levelPicker.addEventListener('change', updateGoal);
-  window.addEventListener('pageshow', updateGoal);
-  updateGoal();
+  levelPicker.addEventListener('change', updateCatalog);
+  window.addEventListener('pageshow', updateCatalog);
+  updateCatalog();
 }
