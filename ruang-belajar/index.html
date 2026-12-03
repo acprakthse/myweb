@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d34">
+  <meta name="description" content="Pilih jenjang dan tema di Ruang Belajar. Mulai dari Biologi untuk menjelajahi sel tumbuhan dan sel hewan dalam 3D.">
+  <title>Ruang Belajar · Ardian Candra</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="./belajar.css">
+  <script defer src="./jenjang.js"></script>
+</head>
+<body>
+  <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><span aria-current="page">Ruang Belajar</span></nav></header>
+  <main class="wrap hub">
+    <h1>Ruang Belajar<span class="dot">.</span></h1>
+    <p class="intro">Pilih jenjang dan tema yang ingin kamu pelajari.</p>
+    <form action="./biologi/" method="get">
+      <fieldset class="level-picker">
+        <legend>Jenjang belajar</legend>
+        <div class="segments">
+          <label><input type="radio" name="jenjang" value="sd" checked><span>SD</span></label>
+          <label><input type="radio" name="jenjang" value="smp"><span>SMP</span></label>
+          <label><input type="radio" name="jenjang" value="sma"><span>SMA</span></label>
+          <label><input type="radio" name="jenjang" value="kuliah"><span>Kuliah</span></label>
+        </div>
+      </fieldset>
+      <article class="theme-card">
+        <div class="theme-copy">
+          <p class="subject">Biologi</p>
+          <h2>Sel tumbuhan<br> dan sel hewan</h2>
+          <p id="objective" aria-live="polite">Kenali bagian sel dan temukan apa yang membedakan sel daun dari sel hewan.</p>
+          <button class="primary" type="submit">Mulai belajar</button>
+        </div>
+        <div class="specimens" aria-hidden="true">
+          <img class="specimen plant" src="./sel-tumbuhan.webp" alt="">
+          <img class="specimen animal" src="./sel-hewan.webp" alt="">
+        </div>
+      </article>
+    </form>
+  </main>
+</body>
+</html>

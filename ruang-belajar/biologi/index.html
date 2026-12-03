@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d34">
+  <meta name="description" content="Putar dua model 3D sel, pilih organel, dan bandingkan sel daun tumbuhan dengan sel hewan.">
+  <title>Sel tumbuhan dan sel hewan · Ruang Belajar</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="../belajar.css">
+  <script defer src="../jenjang.js"></script>
+  <script defer src="./materi.js"></script>
+  <script defer src="/simply-tech/vendor/three-orbit-r187.js"></script>
+  <script defer src="./model.js"></script>
+</head>
+<body>
+  <header class="mast"><nav aria-label="Navigasi"><a class="brand" href="/">ardiancandra.com</a><span>/</span><a id="hub-link" href="../">Ruang Belajar</a><span>/</span><span aria-current="page">Biologi</span></nav></header>
+  <main class="wrap lesson">
+    <div class="lesson-heading">
+      <div><h1>Sel tumbuhan dan sel hewan<span class="dot">.</span></h1><p class="intro">Bandingkan dua model irisan sel. Pilih bagian pada model atau melalui daftar di bawah.</p></div>
+      <label class="level-select">Jenjang belajar <select id="level"><option value="sd">SD</option><option value="smp">SMP</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select></label>
+    </div>
+    <section class="atlas" aria-label="Perbandingan dua model sel">
+      <figure class="model plant-view">
+        <figcaption><h2>Sel tumbuhan</h2><span>Sel daun</span></figcaption>
+        <div class="viewport" id="plant-view"><img src="../sel-tumbuhan.webp" alt="Irisan sel daun dengan dinding tebal, kloroplas hijau, dan vakuola besar di tengah."></div>
+        <p class="presence" id="plant-status">Model irisan</p>
+      </figure>
+      <figure class="model animal-view">
+        <figcaption><h2>Sel hewan</h2><span>Sel tubuh</span></figcaption>
+        <div class="viewport" id="animal-view"><img src="../sel-hewan.webp" alt="Irisan sel hewan dengan membran lentur, inti, dan mitokondria."></div>
+        <p class="presence" id="animal-status">Model irisan</p>
+      </figure>
+    </section>
+    <div class="tools"><p id="gesture-hint">Seret untuk memutar kedua sel. Cubit atau gulir untuk memperbesar.</p><button id="reset-view" type="button">Atur ulang sudut</button></div>
+    <section class="explore" aria-label="Penjelasan bagian sel">
+      <div class="structure-list"><h2>Bagian sel</h2><div class="choices" id="structures" role="group" aria-label="Pilih bagian sel"></div></div>
+      <article class="explanation" aria-live="polite" aria-atomic="true">
+        <p class="subject" id="topic-type">Perbandingan</p>
+        <h2 id="topic">Dua jenis sel</h2>
+        <p id="description">Kedua sel memiliki membran dan inti. Pada model sel daun, perhatikan dinding sel, kloroplas, dan vakuola sentral yang besar.</p>
+      </article>
+    </section>
+    <noscript><p>Aktifkan JavaScript untuk memutar model dan memilih bagian sel.</p></noscript>
+    <p class="model-note">Model disederhanakan. Warna membantu mengenali bagian sel. Ukuran dan jumlah organel tidak mengikuti skala asli.</p>
+  </main>
+</body>
+</html>
