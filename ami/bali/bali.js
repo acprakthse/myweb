@@ -1,6 +1,8 @@
 'use strict';
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('id-ID');
+const percent = new Intl.NumberFormat('id-ID',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
+const ratio = (count, total) => total ? percent.format(count / total) : '—';
 const { sites, regions, hierarchy } = baliInventory;
 const levels = ['region', 'ulp', 'feeder'];
 const levelNames = ['UP3', 'ULP', 'penyulang'];
@@ -52,19 +54,21 @@ function sortGroups(depth, values) {
   return [...values].sort((a,b) => groupLabel(depth,a).localeCompare(groupLabel(depth,b),'id'));
 }
 function populateLevels() {
-  let pool = sites;
+  let pool = hierarchy.groups.filter(path => path.every(Boolean)).concat(
+    [...classification.values()].filter(group => group.status !== 'Cocok').map(group => group.path));
   levels.forEach((id, depth) => {
     const select = el(id), previous = select.value;
     const enabled = !depth || !!el(levels[depth - 1]).value;
-    const values = enabled ? new Set(pool.map(site => classification.get(site[1]).path[depth])) : new Set();
+    const values = enabled ? new Set(pool.map(path => path[depth])) : new Set();
     select.replaceChildren(new Option(['Seluruh Bali','Semua ULP','Semua penyulang'][depth],''));
     for (const value of sortGroups(depth,values)) select.add(new Option(groupLabel(depth,value),value));
     select.disabled = !enabled;
     if (values.has(previous)) {
       select.value = previous;
-      pool = pool.filter(site => classification.get(site[1]).path[depth] === previous);
+      pool = pool.filter(path => path[depth] === previous);
     }
   });
+  drawCoverage();
 }
 function setLevel(depth, value) {
   el(levels[depth]).value = value;
@@ -78,6 +82,45 @@ function describeGroup(site) {
   if (choices.length > 1) return 'Kelompok ambigu (' + choices.map(group =>
     group.map((value,i) => groupLabel(i,value || incomplete)).join(' / ')).join(' atau ') + ')';
   return path.map((value,i) => groupLabel(i,value)).join(' / ') + (status === 'Cocok' ? '' : ' · ' + status);
+}
+function drawCoverage() {
+  const selected = levels.map(id => el(id).value);
+  const search = el('coverage-search').value.trim().toUpperCase();
+  const buckets = new Map();
+  let dcus = 0, transformers = 0, equipped = 0;
+  hierarchy.groups.forEach((path,index) => {
+    const code = path[2];
+    if (!code || selected.some((value,i) => value && value !== path[i]) ||
+        (search && !feederLabel(code).toUpperCase().includes(search))) return;
+    const count = hierarchy.coverage[index];
+    if (!buckets.has(code)) buckets.set(code,{dcus:0, transformers:0, equipped:0});
+    const bucket = buckets.get(code);
+    bucket.dcus += count.dcus; bucket.transformers += count.transformers; bucket.equipped += count.equipped;
+    dcus += count.dcus; transformers += count.transformers; equipped += count.equipped;
+  });
+  const active = [...buckets.values()].filter(bucket => bucket.dcus > 0).length;
+  const scope = selected.map((value,i) => groupLabel(i,value)).filter(Boolean).join(' / ') || 'Seluruh Bali';
+  el('coverage-scope').textContent = scope + ' · ' + fmt(buckets.size) + ' penyulang' + (search ? ' sesuai pencarian' : '');
+  el('coverage-ratio').textContent = ratio(dcus,transformers);
+  el('coverage-dcus').textContent = fmt(dcus);
+  el('coverage-transformers').textContent = fmt(transformers);
+  el('coverage-equipped').textContent = fmt(equipped) + ' (' + ratio(equipped,transformers) + ')';
+  el('coverage-feeders').textContent = fmt(active) + ' dari ' + fmt(buckets.size);
+  const body = el('coverage-rows');
+  const rows = document.createDocumentFragment();
+  for (const code of sortGroups(2,buckets.keys())) {
+    const bucket = buckets.get(code), row = document.createElement('tr'), cell = row.insertCell();
+    const name = hierarchy.feederNames[code];
+    cell.textContent = name || code;
+    if (name) cell.append(node('small',code));
+    for (const value of [fmt(bucket.dcus),fmt(bucket.transformers),ratio(bucket.dcus,bucket.transformers),
+      fmt(bucket.equipped),ratio(bucket.equipped,bucket.transformers)]) row.insertCell().textContent = value;
+    rows.append(row);
+  }
+  body.replaceChildren(rows);
+  if (!buckets.size) {
+    const cell = body.insertRow().insertCell(); cell.colSpan = 6; cell.textContent = 'Tidak ada penyulang distribusi yang sesuai.';
+  }
 }
 function drawGroupSummary() {
   const depth = el('ulp').value ? 2 : el('region').value ? 1 : 0;
@@ -326,8 +369,13 @@ el('customer-region').onchange=()=>{drawSummary();filterRows();map.closePopup();
 el('serial').onchange=()=>updateSites();
 let searchTimer;
 el('site-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>updateSites(''),150);};
+el('coverage-search').oninput=drawCoverage;
 el('customer-search').oninput=filterRows;el('status').onchange=filterRows;
 el('prev').onclick=()=>{page--;renderRows();};el('next').onclick=()=>{page++;renderRows();};el('fit').onclick=fit;
+const withoutFeeder = hierarchy.coverage.reduce((sum,c,i) => sum + (hierarchy.groups[i][2] ? 0 : c.transformers),0);
+const excludedSNs = sitesBySN.size - hierarchy.coverage.reduce((sum,c) => sum + c.dcus,0);
+el('coverage-exclusions').textContent = 'Inventaris seluruh Bali mencakup semua status aset. Perhitungan per penyulang mengecualikan ' +
+  fmt(withoutFeeder) + ' trafo tanpa penyulang dan ' + fmt(excludedSNs) + ' SN DCU yang kelompok penyulangnya belum pasti.';
 populateLevels();drawSummary();updateSites();
 if (location.protocol==='file:') {
   (async()=>{

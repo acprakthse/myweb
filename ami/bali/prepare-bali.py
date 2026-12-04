@@ -27,37 +27,74 @@ def coordinate(value):
 
 def transformer_hierarchy(sites):
     path = HERE.parent / "Data_ALL_20261129 (DIST BALI ALL TRAFO DIST).xlsx"
-    codes = {identifier(site[1]).upper() for site in sites}
-    matches = defaultdict(set)
+    codes_by_sn = defaultdict(set)
+    for sn, transformer, *_ in sites:
+        codes_by_sn[sn].add(identifier(transformer).upper())
+    codes = set().union(*codes_by_sn.values())
+    assets_by_code = defaultdict(set)
+    group_by_asset = {}
     labels = defaultdict(set)
+    feeder_by_name = defaultdict(set)
     wb = load_workbook(path, read_only=True, data_only=True)
     try:
-        rows = iter(wb["TRAFO DISTRIBUSI"].values)
-        headers = list(next(rows))
-        description, up3, ulp, feeder = (headers.index(field) for field in
-                                         ("DESCRIPTION", "NAME_SITEID", "NAME_ULP", "PENYULANG"))
-        for row in rows:
-            # Underscores and spaces both delimit codes. Keep suffixes and leading zeros.
-            tokens = re.findall(r"[A-Z0-9]+", str(row[description] or "").upper())
-            for code in codes.intersection(tokens):
-                group = tuple(" ".join(str(row[i] or "").upper().split()) for i in (up3, ulp, feeder))
-                matches[code].add(group)
-
         rows = iter(wb["MV CABLE"].values)
         headers = list(next(rows))
-        feeder, description = (headers.index(field) for field in ("PENYULANG", "DESCRIPTION"))
+        up3, ulp, feeder, description = (headers.index(field) for field in
+                                         ("NAME_SITEID", "NAME_ULP", "PENYULANG", "DESCRIPTION"))
         for row in rows:
-            code = str(row[feeder] or "").strip().upper()
-            label = " ".join(str(row[description] or "").upper().split())
+            region, unit, code, label = (" ".join(str(row[i] or "").upper().split())
+                                         for i in (up3, ulp, feeder, description))
             if code and label.startswith("MV CABLE "):
-                labels[code].add(label.removeprefix("MV CABLE "))
+                name = label.removeprefix("MV CABLE ")
+                labels[code].add(name)
+                feeder_by_name[region, unit, name].add(code)
+
+        rows = iter(wb["TRAFO DISTRIBUSI"].values)
+        headers = list(next(rows))
+        asset, description, up3, ulp, feeder = (headers.index(field) for field in
+                                                ("ASSETNUM", "DESCRIPTION", "NAME_SITEID", "NAME_ULP", "PENYULANG"))
+        for row in rows:
+            asset_id = identifier(row[asset])
+            if not asset_id:
+                if any(value is not None for value in row):
+                    raise ValueError("Aset trafo tanpa ASSETNUM")
+                continue
+            region, unit, code = (" ".join(str(row[i] or "").upper().split()) for i in (up3, ulp, feeder))
+            aliases = feeder_by_name.get((region, unit, code), set())
+            if len(aliases) == 1:
+                code, = aliases
+            group = region, unit, code
+            if group_by_asset.setdefault(asset_id, group) != group:
+                raise ValueError(f"Kelompok berbeda untuk ASSETNUM {asset_id}")
+            # Underscores and spaces both delimit codes. Keep suffixes and leading zeros.
+            tokens = re.findall(r"[A-Z0-9]+", str(row[description] or "").upper())
+            for transformer in codes.intersection(tokens):
+                assets_by_code[transformer].add(asset_id)
     finally:
         wb.close()
 
-    groups = sorted({group for candidates in matches.values() for group in candidates})
+    totals = Counter(group_by_asset.values())
+    groups = sorted(totals)
     indices = {group: index for index, group in enumerate(groups)}
     feeders = {group[2] for group in groups}
+    matches = {code: {group_by_asset[a] for a in assets} for code, assets in assets_by_code.items()}
+    dcus = Counter()
+    equipped = defaultdict(set)
+    for serial_codes in codes_by_sn.values():
+        if any(code not in matches for code in serial_codes):
+            continue
+        paths = set().union(*(matches[code] for code in serial_codes))
+        if len(paths) != 1:
+            continue
+        group, = paths
+        if not all(group):
+            continue
+        dcus[group] += 1
+        candidates = set().union(*(assets_by_code[code] for code in serial_codes))
+        if len(candidates) == 1:
+            equipped[group].update(candidates)
     return dict(groups=groups,
+                coverage=[dict(transformers=totals[g], dcus=dcus[g], equipped=len(equipped[g])) for g in groups],
                 byTransformer={code: sorted(indices[g] for g in candidates)
                                for code, candidates in sorted(matches.items())},
                 feederNames={code: next(iter(names)) for code, names in sorted(labels.items())
