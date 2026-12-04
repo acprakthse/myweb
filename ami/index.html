@@ -100,6 +100,7 @@
 </style>
 <script defer src="vendor/leaflet.js"></script>
 <script defer src="area-summary.js"></script>
+<script defer src="hosted-map.js"></script>
 <script defer src="map-views.js?v=2"></script>
 <script defer src="jtm.js"></script>
 <script defer src="groups.js"></script>
@@ -148,8 +149,9 @@
   </section>
   <section id="exact-view" aria-labelledby="exact-button" hidden>
   <section id="loader" class="panel">
-    <h2>Buka koordinat dari perangkat</h2>
-    <p class="load" id="load-message" role="status">Pilih AMI ODA Padalarang.xlsx dan All Pelanggan Padalarang.sqlite. Sertakan All Gardu Padalarang.sqlite untuk mengelompokkan pelanggan melalui feeder gardu. Tambahkan All JTM Padalarang.sqlite untuk mengelompokkan segmen JTM pada peta. Pilih berkas sekaligus. Browser membacanya di perangkat Anda.</p>
+    <h2>Koordinat pelanggan Padalarang</h2>
+    <p class="load" id="load-message" role="status">Buka tautan akses Padalarang sekali pada browser ini untuk memuat peta lengkap secara otomatis. Anda juga dapat memilih berkas Excel AMI dan SQLite pelanggan, gardu, serta JTM dari perangkat.</p>
+    <button id="retry-hosted" type="button" hidden>Coba muat kembali</button>
     <label id="choose">Pilih berkas lokal
       <input class="pick" id="files" type="file" multiple accept=".xlsx,.sqlite">
     </label>
@@ -414,7 +416,7 @@ byId('files').onchange = event => {
     byId('load-message').textContent = 'Pilih kedua berkas sekaligus: ' + excelName + ' dan ' + dbName + '.';
   }
 };
-window.addEventListener('DOMContentLoaded', () => initMapViews('area'));
+window.addEventListener('DOMContentLoaded', () => openHostedMap());
 </script>
 </body>
 </html>

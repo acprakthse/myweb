@@ -1,17 +1,48 @@
 """Regenerate the file:// preview after updating the Padalarang sources."""
 import base64
+import argparse
 import gzip
 import json
 import math
+import os
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from openpyxl import load_workbook
 
 
+def write_hosted_map(folder, compressed, shortcut):
+    """Reuse the private Windows shortcut's key for subsequent data refreshes."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    destination = folder / "padalarang.enc"
+    shortcut = shortcut.resolve()
+    if shortcut.is_relative_to(folder.parent) or shortcut.suffix.lower() != ".url":
+        raise ValueError("Simpan pintasan .url di luar repositori website.")
+    if shortcut.exists():
+        url = next(line[4:] for line in shortcut.read_text().splitlines() if line.startswith("URL="))
+        token, = parse_qs(urlsplit(url).fragment)["akses"]
+        key = base64.urlsafe_b64decode(token + "=")
+        if len(key) != 32:
+            raise ValueError("Kunci pintasan tidak sesuai.")
+    else:
+        if destination.exists():
+            raise FileNotFoundError("Gunakan pintasan akses asli untuk memperbarui data terenkripsi.")
+        key = AESGCM.generate_key(bit_length=256)
+        token = base64.urlsafe_b64encode(key).decode("ascii").rstrip("=")
+        with shortcut.open("x", encoding="ascii") as out:
+            out.write("[InternetShortcut]\nURL=https://www.ardiancandra.com/ami/#akses=" + token + "\n")
+    nonce = os.urandom(12)
+    destination.write_bytes(nonce + AESGCM(key).encrypt(nonce, compressed, None))
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--access-shortcut", type=Path, help="Generate the hosted encrypted snapshot and private .url shortcut.")
+    args = parser.parse_args()
     folder = Path(__file__).resolve().parent
     database = folder / "All Pelanggan Padalarang.sqlite"
     locations = {}
@@ -54,7 +85,10 @@ def main():
     jtm_file = folder / "All JTM Padalarang.sqlite"
     jtm = base64.b64encode(jtm_file.read_bytes()).decode("ascii") if jtm_file.exists() else None
     payload = json.dumps([headers, rows, stations, jtm], ensure_ascii=False, separators=(",", ":")).encode()
-    encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
+    compressed = gzip.compress(payload, mtime=0)
+    encoded = base64.b64encode(compressed).decode("ascii")
+    if args.access_shortcut:
+        write_hosted_map(folder, compressed, args.access_shortcut)
 
     # Public map: only cell counts. DCUs can occur in several cells.
     by_name = defaultdict(list)
