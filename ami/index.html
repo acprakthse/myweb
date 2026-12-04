@@ -28,7 +28,11 @@
   .panel { padding: 1.25rem; }
   .panel + .panel { margin-top: 1rem; }
   .tools, .pager { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
-  #network-tools select { max-width: 100%; }
+  #network-tools select, #group-tools select { max-width: 100%; }
+  #group-choice { max-width: 100%; min-width: 0; }
+  #group-tools details { margin-bottom: 1rem; }
+  #group-tools summary { cursor: pointer; }
+  #group-tools .table-wrap { max-height: 19rem; }
   .tools { margin: 0 0 1rem; }
   label { display: grid; gap: .3rem; font-weight: 600; }
   .search { flex: 1 1 16rem; }
@@ -98,8 +102,9 @@
 <script defer src="area-summary.js"></script>
 <script defer src="map-views.js?v=2"></script>
 <script defer src="jtm.js"></script>
-<script defer src="gardu.js?v=2"></script>
-<script defer src="customer-map.js?v=2"></script>
+<script defer src="groups.js"></script>
+<script defer src="gardu.js?v=3"></script>
+<script defer src="customer-map.js?v=3"></script>
 <script defer src="vendor/xlsx.mini.min.js"></script>
 <script defer src="vendor/sql-asm.js"></script>
 </head>
@@ -144,7 +149,7 @@
   <section id="exact-view" aria-labelledby="exact-button" hidden>
   <section id="loader" class="panel">
     <h2>Buka koordinat dari perangkat</h2>
-    <p class="load" id="load-message" role="status">Pilih AMI ODA Padalarang.xlsx dan All Pelanggan Padalarang.sqlite. Sertakan All Gardu Padalarang.sqlite untuk melihat relasi pelanggan, gardu, dan DCU. Tambahkan All JTM Padalarang.sqlite untuk menampilkan jalur JTM. Pilih berkas sekaligus. Browser membacanya di perangkat Anda.</p>
+    <p class="load" id="load-message" role="status">Pilih AMI ODA Padalarang.xlsx dan All Pelanggan Padalarang.sqlite. Sertakan All Gardu Padalarang.sqlite untuk mengelompokkan pelanggan melalui feeder gardu. Tambahkan All JTM Padalarang.sqlite untuk mengelompokkan segmen JTM pada peta. Pilih berkas sekaligus. Browser membacanya di perangkat Anda.</p>
     <label id="choose">Pilih berkas lokal
       <input class="pick" id="files" type="file" multiple accept=".xlsx,.sqlite">
     </label>
@@ -160,6 +165,18 @@
           <option value="unlocated">Tanpa koordinat</option>
         </select></label>
       </div>
+  <section id="group-tools" hidden aria-label="Kelompok jaringan">
+    <div class="tools">
+      <label>Kelompokkan menurut<select id="group-mode">
+        <option value="">Tanpa pengelompokan</option><option value="feeder">Feeder (penyulang)</option><option value="jtm">Segmen JTM</option>
+      </select></label>
+      <label id="group-choice" hidden>Pilih kelompok<select id="group-filter"></select></label>
+    </div>
+    <p id="group-note" class="minor" hidden></p>
+    <details id="group-recap" hidden><summary>Rekap per kelompok</summary>
+      <div class="table-wrap"><table><thead><tr><th>Kelompok</th><th>Gardu</th><th>Baris pelanggan AMI</th><th>DCU unik</th></tr></thead><tbody id="group-body"></tbody></table></div>
+    </details>
+  </section>
   <div class="tools" id="network-tools" hidden>
     <label>Gardu distribusi<select id="station-filter"></select></label>
     <label>DCU terkait<select id="dcu-filter"></select></label>
@@ -225,7 +242,7 @@ function readWorkbook(bytes) {
   setHeaders(rows.shift() || []);
   return rows.map(row => {
     const gis = locations.get(customerKey(row[columns.customer_id]));
-    return customerRecord(row, gis?.points, gis?.parents);
+    return customerRecord(row, gis?.points, gis?.parents, gis?.feeders);
   });
 }
 
@@ -235,9 +252,9 @@ function setHeaders(values) {
   if (columns.customer_id === undefined) throw new Error('Kolom customer_id tidak ditemukan di lembar pertama Excel.');
 }
 
-function customerRecord(row, points, parents = []) {
+function customerRecord(row, points, parents = [], feeders = []) {
   const search = ['customer_id', 'name', 'meter_id'].map(k => row[columns[k]] ?? '').join(' ').toLowerCase();
-  return { row, points, search, parents };
+  return { row, points, search, parents, feeders };
 }
 
 function element(tag, value, className) {
@@ -277,6 +294,9 @@ function showDetail(customer) {
     fields.append(field);
   }
   const field = element('div'), value = element('dd');
+  const feeder = element('div');
+  feeder.append(element('dt', 'Feeder'), element('dd', customer.feederGroup.label));
+  fields.append(feeder);
   if (network) {
     const relation = element('div');
     const origin = customer.parents.length ? customer.parents.join(' / ') : 'Tidak tercatat';
@@ -330,7 +350,8 @@ function applyFilter() {
   const query = byId('query').value.trim().toLowerCase();
   const mode = byId('filter').value;
   const station = byId('station-filter').value, dcu = byId('dcu-filter').value;
-  filtered = customers.filter(c => (!network || ((!station || (c.station?.id || '?') === station) &&
+  const source = activeGroup ? Array.from(activeGroup.rows) : customers;
+  filtered = source.filter(c => (!network || ((!station || (c.station?.id || '?') === station) &&
     (!dcu || c.dcu === dcu))) && c.search.includes(query) &&
     (mode === 'all' || Boolean(c.points?.length) === (mode === 'located')));
   page = 0;
@@ -359,6 +380,7 @@ async function loadData(getExcel, getDatabase, getGardu, getJtm) {
 function displayData(stationRows, segments) {
   installNetwork(stationRows);
   installJtm(segments);
+  installGroups(segments);
   byId('relation-note').hidden = !network;
   const count = customers.filter(c => c.points?.length).length;
   byId('total').textContent = number.format(customers.length);

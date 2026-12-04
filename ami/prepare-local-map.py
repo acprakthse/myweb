@@ -16,15 +16,18 @@ def main():
     database = folder / "All Pelanggan Padalarang.sqlite"
     locations = {}
     parents = defaultdict(set)
+    feeders = defaultdict(set)
     with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
-        for customer_id, lat, lon, parent in db.execute(
-            "SELECT DISTINCT idpel, latitude, longitude, nomor_gardu FROM app_qgis__pelanggan"
+        for customer_id, lat, lon, parent, feeder in db.execute(
+            "SELECT DISTINCT idpel, latitude, longitude, nomor_gardu, penyulang_1 FROM app_qgis__pelanggan"
         ):
             if customer_id is None:
                 continue
             key = str(customer_id).removesuffix(".0").strip()
             if parent and parent.strip():
                 parents[key].add(parent.strip().upper())
+            if feeder and feeder.strip():
+                feeders[key].add(feeder.strip().upper())
             points = locations.setdefault(key, [])
             if (isinstance(lat, (int, float)) and isinstance(lon, (int, float))
                     and -90 <= lat <= 90 and -180 <= lon <= 180 and (lat or lon)):
@@ -33,7 +36,7 @@ def main():
 
     equipment = folder / "All Gardu Padalarang.sqlite"
     with closing(sqlite3.connect(equipment.as_uri() + "?mode=ro", uri=True)) as db:
-        stations = db.execute("SELECT id_gardu, name_gardu, lat, long, id_jtm FROM blokgardu ORDER BY name_gardu").fetchall()
+        stations = db.execute("SELECT id_gardu, name_gardu, lat, long, id_jtm, id_penyulang, penyulang FROM blokgardu ORDER BY name_gardu").fetchall()
 
     workbook = load_workbook(folder / "AMI ODA Padalarang.xlsx", read_only=True, data_only=True)
     try:
@@ -44,7 +47,7 @@ def main():
         for row in source:
             if any(value is not None for value in row):
                 key = str(row[id_column]).strip().removesuffix(".0")
-                rows.append([row, locations.get(key), sorted(parents.get(key, ()))])
+                rows.append([row, locations.get(key), sorted(parents.get(key, ())), sorted(feeders.get(key, ()))])
     finally:
         workbook.close()
 
@@ -56,14 +59,14 @@ def main():
     # Public map: only cell counts. DCUs can occur in several cells.
     by_name = defaultdict(list)
     cells = {}
-    for idx, (_, name, lat, lon, _) in enumerate(stations):
+    for idx, (_, name, lat, lon, *_) in enumerate(stations):
         cell = (math.floor(lat * 100), math.floor(lon * 100))
         by_name[name.strip().upper()].append((idx, cell))
         cells.setdefault(cell, [0, set()])[0] += 1
     linked_stations, dcu_stations = set(), defaultdict(set)
     dcu_index = headers.index("dcu_id")
     matched = 0
-    for row, _, names in rows:
+    for row, _, names, _feeders in rows:
         if len(names) != 1 or len(by_name[names[0]]) != 1:
             continue
         idx, cell = by_name[names[0]][0]

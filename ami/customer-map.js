@@ -188,6 +188,12 @@ function makeCustomerMap(onDetail) {
       byId('jtm-label').textContent = 'JTM (' + number.format(segments.length) + ' segmen)';
       if (segments.length && byId('jtm-layer').checked) jtm.addTo(map);
     },
+    scopeJtm(segments) {
+      jtm.clearLayers();
+      for (const seg of segments) jtm.addLayer(seg.line);
+      jtmBounds = jtm.getBounds();
+      byId('jtm-label').textContent = 'JTM (' + number.format(jtm.getLayers().length) + ' segmen)';
+    },
     showStations(list) {
       highlightStation(list.find(s => s.id === byId('station-filter').value));
       stations.clearLayers();
@@ -205,6 +211,7 @@ function makeCustomerMap(onDetail) {
           const content = element('div', undefined, 'point-details');
           content.append(element('strong', s.name), element('span', s.id),
             element('span', number.format(s.customers) + ' pelanggan AMI · ' + s.dcus.size + ' DCU terkait'));
+          if (s.feederGroup) content.append(element('span', 'Feeder: ' + s.feederGroup.label));
           for (const [id, count] of s.dcus) content.append(element('span', id + ' · ' + number.format(count) + ' pelanggan'));
           if (s.segments) content.append(stationJtmInfo(s));
           const choose = element('button', 'Tampilkan pelanggan gardu');
@@ -229,7 +236,7 @@ function makeCustomerMap(onDetail) {
       tiles.setCustomers(rows);
       const count = tiles.points.length;
       byId('point-count').textContent = number.format(count) + ' titik';
-      byId('fit-map').disabled = !count && !stationBounds.isValid();
+      byId('fit-map').disabled = !count && !stationBounds.isValid() && !jtmBounds.isValid();
       byId('empty-map').hidden = !!count;
       fit();
     },
