@@ -25,6 +25,45 @@ def coordinate(value):
         return None
 
 
+def transformer_hierarchy(sites):
+    path = HERE.parent / "Data_ALL_20261129 (DIST BALI ALL TRAFO DIST).xlsx"
+    codes = {identifier(site[1]).upper() for site in sites}
+    matches = defaultdict(set)
+    labels = defaultdict(set)
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        rows = iter(wb["TRAFO DISTRIBUSI"].values)
+        headers = list(next(rows))
+        description, up3, ulp, feeder = (headers.index(field) for field in
+                                         ("DESCRIPTION", "NAME_SITEID", "NAME_ULP", "PENYULANG"))
+        for row in rows:
+            # Underscores and spaces both delimit codes. Keep suffixes and leading zeros.
+            tokens = re.findall(r"[A-Z0-9]+", str(row[description] or "").upper())
+            for code in codes.intersection(tokens):
+                group = tuple(" ".join(str(row[i] or "").upper().split()) for i in (up3, ulp, feeder))
+                matches[code].add(group)
+
+        rows = iter(wb["MV CABLE"].values)
+        headers = list(next(rows))
+        feeder, description = (headers.index(field) for field in ("PENYULANG", "DESCRIPTION"))
+        for row in rows:
+            code = str(row[feeder] or "").strip().upper()
+            label = " ".join(str(row[description] or "").upper().split())
+            if code and label.startswith("MV CABLE "):
+                labels[code].add(label.removeprefix("MV CABLE "))
+    finally:
+        wb.close()
+
+    groups = sorted({group for candidates in matches.values() for group in candidates})
+    indices = {group: index for index, group in enumerate(groups)}
+    feeders = {group[2] for group in groups}
+    return dict(groups=groups,
+                byTransformer={code: sorted(indices[g] for g in candidates)
+                               for code, candidates in sorted(matches.items())},
+                feederNames={code: next(iter(names)) for code, names in sorted(labels.items())
+                             if code in feeders and len(names) == 1})
+
+
 def main():
     wb = load_workbook(HERE.parent / "DCU_Bali.xlsx", read_only=True, data_only=True)
     rows = iter(wb.active.values)
@@ -40,6 +79,7 @@ def main():
             lat = lon = None
         sites.append([sn, row[cols["Transformer No"]], row[cols["ULP"]], up3, lat, lon])
     wb.close()
+    hierarchy = transformer_hierarchy(sites)
     serials = {s[0] for s in sites}
     transformers = defaultdict(set)
     for sn, transformer, _, region, _, _ in sites:
@@ -79,7 +119,7 @@ def main():
                     counts[i][sn] += 1
             wb.close()
             print(region, dict(outcomes[i]), flush=True)
-    data = dict(regions=REGIONS, sites=sites, counts=counts, outcomes=outcomes)
+    data = dict(regions=REGIONS, sites=sites, counts=counts, outcomes=outcomes, hierarchy=hierarchy)
     (HERE / "inventory.js").write_text("const baliInventory = " + json.dumps(data, separators=(",", ":")) + ";\n", encoding="utf8")
     packed = base64.b64encode(gzip.compress(attachment.read_bytes(), mtime=0)).decode("ascii")
     (HERE / "roster-local.js").write_text('window.baliRoster = "' + packed + '";\n', encoding="ascii")

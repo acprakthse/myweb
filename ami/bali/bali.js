@@ -1,10 +1,32 @@
 'use strict';
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('id-ID');
-const { sites, regions } = baliInventory;
+const { sites, regions, hierarchy } = baliInventory;
+const levels = ['region', 'ulp', 'feeder'];
+const levelNames = ['UP3', 'ULP', 'penyulang'];
+const noMatch = 'Kode trafo tidak ditemukan', ambiguous = 'Kelompok ambigu', incomplete = 'Belum tercantum';
+const classification = new Map();
+function classify(transformer) {
+  const key = String(transformer || '').trim().toUpperCase();
+  const choices = (hierarchy.byTransformer[key] || []).map(index => hierarchy.groups[index]);
+  const status = !choices.length ? noMatch : choices.length > 1 ? ambiguous :
+    choices[0].every(Boolean) ? 'Cocok' : 'Kelompok belum lengkap';
+  let diverged = false;
+  const path = levels.map((_, i) => {
+    if (!choices.length) return noMatch;
+    if (!choices.every(group => group[i] === choices[0][i])) diverged = true;
+    return diverged ? ambiguous : choices[0][i] || incomplete;
+  });
+  return {path, choices, status};
+}
+function feederLabel(code) {
+  const name = hierarchy.feederNames[code];
+  return name ? name + ' · ' + code : code;
+}
 const sitesBySN = new Map(), byTrafo = new Map();
 for (const site of sites) {
   const [sn, tr, , region] = site;
+  if (!classification.has(tr)) classification.set(tr, classify(tr));
   if (!sitesBySN.has(sn)) sitesBySN.set(sn, []);
   sitesBySN.get(sn).push(site);
   if (!tr) continue;
@@ -23,8 +45,73 @@ const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 const markers = L.layerGroup().addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const node = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
-for (const r of regions) el('region').add(new Option(r,r));
-function regionList() { return el('region').value ? [el('region').value] : regions; }
+for (const r of regions) el('customer-region').add(new Option(r,r));
+function regionList() { return el('customer-region').value ? [el('customer-region').value] : regions; }
+function groupLabel(depth, value) { return depth === 2 ? feederLabel(value) : value; }
+function sortGroups(depth, values) {
+  return [...values].sort((a,b) => groupLabel(depth,a).localeCompare(groupLabel(depth,b),'id'));
+}
+function populateLevels() {
+  let pool = sites;
+  levels.forEach((id, depth) => {
+    const select = el(id), previous = select.value;
+    const enabled = !depth || !!el(levels[depth - 1]).value;
+    const values = enabled ? new Set(pool.map(site => classification.get(site[1]).path[depth])) : new Set();
+    select.replaceChildren(new Option(['Seluruh Bali','Semua ULP','Semua penyulang'][depth],''));
+    for (const value of sortGroups(depth,values)) select.add(new Option(groupLabel(depth,value),value));
+    select.disabled = !enabled;
+    if (values.has(previous)) {
+      select.value = previous;
+      pool = pool.filter(site => classification.get(site[1]).path[depth] === previous);
+    }
+  });
+}
+function setLevel(depth, value) {
+  el(levels[depth]).value = value;
+  for (const id of levels.slice(depth + 1)) el(id).value = '';
+  populateLevels();
+  updateSites('');
+}
+function describeGroup(site) {
+  const {path, choices, status} = classification.get(site[1]);
+  if (!choices.length) return noMatch;
+  if (choices.length > 1) return 'Kelompok ambigu (' + choices.map(group =>
+    group.map((value,i) => groupLabel(i,value || incomplete)).join(' / ')).join(' atau ') + ')';
+  return path.map((value,i) => groupLabel(i,value)).join(' / ') + (status === 'Cocok' ? '' : ' · ' + status);
+}
+function drawGroupSummary() {
+  const depth = el('ulp').value ? 2 : el('region').value ? 1 : 0;
+  const label = levelNames[depth], buckets = new Map(), statuses = new Map();
+  for (const site of visible) {
+    const {path, status} = classification.get(site[1]), key = path[depth];
+    if (!buckets.has(key)) buckets.set(key,{sns:new Set(), entries:0, points:0});
+    const bucket = buckets.get(key);
+    bucket.sns.add(site[0]); bucket.entries++;
+    if (site[4] !== null && site[5] !== null) bucket.points++;
+    statuses.set(status,(statuses.get(status) || 0) + 1);
+  }
+  const matched = statuses.get('Cocok') || 0;
+  el('group-count').textContent = fmt(matched);
+  el('review-count').textContent = fmt(visible.length - matched);
+  el('group-title').textContent = 'DCU per ' + label;
+  el('group-column').textContent = depth === 2 ? 'Penyulang' : label;
+  const body = el('group-summary'); body.replaceChildren();
+  for (const key of sortGroups(depth,buckets.keys())) {
+    const bucket = buckets.get(key), row = body.insertRow(), cell = row.insertCell();
+    if (el(levels[depth]).value === key) cell.textContent = groupLabel(depth,key);
+    else {
+      const button = node('button',groupLabel(depth,key));
+      button.className = 'text-btn'; button.onclick = () => setLevel(depth,key); cell.append(button);
+    }
+    for (const count of [bucket.sns.size,bucket.entries,bucket.points]) row.insertCell().textContent = fmt(count);
+  }
+  if (!buckets.size) {
+    const cell = body.insertRow().insertCell(); cell.colSpan = 4; cell.textContent = 'Tidak ada entri inventaris dalam hasil ini.';
+  }
+  const details = [...statuses].filter(([status]) => status !== 'Cocok').map(([status,n]) => fmt(n)+' '+status.toLowerCase());
+  el('join-note').textContent = 'Kelompok berasal dari pencocokan nomor trafo DCU dengan kode pada deskripsi trafo distribusi.' +
+    (details.length ? ' Perlu diperiksa dalam hasil ini: ' + details.join(', ') + '.' : '');
+}
 function relation(region, tr, dcu) {
   const key = /^\d+$/.test(dcu) ? dcu.replace(/^0+/, '') : dcu;
   if (sitesBySN.has(dcu)) return [dcu, 'Cocok'];
@@ -53,8 +140,11 @@ function fit() {
 }
 function chooseSerial(sn) {
   el('site-search').value = '';
-  // A customer can belong to a DCU whose inventory region differs.
-  if (!sitesBySN.get(sn)?.some(s => regionList().includes(s[3]))) el('region').value = '';
+  const path = levels.map(id => el(id).value);
+  if (!sitesBySN.get(sn)?.some(site => path.every((value,i) => !value || classification.get(site[1]).path[i] === value))) {
+    for (const id of levels) el(id).value = '';
+    populateLevels();
+  }
   updateSites(sn);
 }
 function renderMap() {
@@ -62,7 +152,8 @@ function renderMap() {
   const located = visible.filter(s => s[4] !== null && s[5] !== null);
   bounds = L.latLngBounds([]);
   const grid = new Map();
-  for (const [sn, tr, ulp, region, lat, lon] of located) {
+  for (const site of located) {
+    const [sn, tr, , , lat, lon] = site;
     bounds.extend([lat,lon]);
     if (areaMode) {
       const y=Math.floor(lat*100), x=Math.floor(lon*100), id=y+','+x;
@@ -72,7 +163,7 @@ function renderMap() {
       const marker = L.circleMarker([lat,lon],{radius:4,color:'#002941',weight:1,fillColor:'#fd6e6e',fillOpacity:.92});
       marker.bindPopup(() => {
         const box = node('div',''); box.className='popup';
-        box.append(node('strong','DCU '+sn),node('span',region+' · '+ulp),node('span','Trafo '+(tr || '—')),
+        box.append(node('strong','DCU '+sn),node('span','Trafo '+(tr || '—')),node('span',describeGroup(site)),
           node('span',lat+', '+lon),node('span',fmt(candidatesFor(sn))+' baris pelanggan terkait (termasuk kandidat).'));
         if (sitesBySN.get(sn).length>1) box.append(node('small','Nomor seri ini tercatat pada beberapa entri inventaris.'));
         const select=node('button','Pilih DCU ini');select.onclick=()=>chooseSerial(sn);box.append(select);return box;
@@ -93,11 +184,18 @@ function renderMap() {
     (areaMode?'Jumlah titik DCU per petak sekitar 1,1 km. Biru muda 1–4, koral 5–19, biru tua 20 atau lebih. ':
       'Klik titik untuk melihat nomor seri, trafo, dan pelanggan terkait. ')+
     (missing?fmt(missing)+' entri inventaris belum memiliki koordinat.':'');
+  if (el('serial').value) for (const site of visible) {
+    el('map-note').append(node('div','Trafo '+(site[1] || '—')+' · '+describeGroup(site)));
+  }
   el('fit').disabled=!located.length;fit();
 }
 function updateSites(selected = el('serial').value) {
-  const region=el('region').value, q=el('site-search').value.trim().toUpperCase();
-  const pool=sites.filter(s=>(!region || s[3]===region) && (!q || [s[0],s[1],s[2]].some(v=>String(v).toUpperCase().includes(q))));
+  const path = levels.map(id => el(id).value), q = el('site-search').value.trim().toUpperCase();
+  const pool = sites.filter(site => {
+    const group = classification.get(site[1]).path;
+    return path.every((value,i) => !value || value === group[i]) &&
+      (!q || [site[0],site[1],...group,feederLabel(group[2])].some(v => String(v).toUpperCase().includes(q)));
+  });
   const seen=new Set(), options=document.createDocumentFragment();
   options.append(new Option('Semua DCU dalam hasil',''));
   for (const [sn,tr] of pool) if (!seen.has(sn)) {
@@ -105,17 +203,19 @@ function updateSites(selected = el('serial').value) {
   }
   el('serial').replaceChildren(options);el('serial').value=seen.has(selected)?selected:'';
   visible=el('serial').value?pool.filter(s=>s[0]===selected):pool;
-  drawSummary();renderMap();filterRows();
+  drawGroupSummary();renderMap();filterRows();
 }
 function setMode(area) {
   areaMode=area;el('actual').setAttribute('aria-pressed',String(!area));el('area').setAttribute('aria-pressed',String(area));
   el('layer-label').textContent=area?'Area DCU':'Titik DCU';renderMap();
 }
 function filterRows() {
-  const q=el('customer-search').value.trim().toLowerCase(), status=el('status').value, sn=el('serial').value;
+  const q=el('customer-search').value.trim().toLowerCase(), status=el('status').value;
+  const scoped = levels.some(id => el(id).value) || el('serial').value || el('site-search').value.trim();
+  const serials = scoped ? new Set(visible.map(site => site[0])) : null;
   filtered=[];
   for (const region of regionList()) for (const row of directory.get(region) || []) {
-    if ((!sn || row[4]===sn) && (!status || row[5]===status) &&
+    if ((!serials || serials.has(row[4])) && (!status || row[5]===status) &&
         (!q || [row[1],row[3],row[4]].some(v=>v.toLowerCase().includes(q)))) filtered.push(row);
   }
   page=0;renderRows();
@@ -221,12 +321,14 @@ el('download').onclick=()=>{
 el('actual').onclick=()=>setMode(false);el('area').onclick=()=>setMode(true);
 el('osm').onchange=e=>e.target.checked?tiles.addTo(map):map.removeLayer(tiles);
 el('show-sites').onchange=e=>e.target.checked?markers.addTo(map):map.removeLayer(markers);
-el('region').onchange=()=>updateSites('');el('serial').onchange=()=>updateSites();
+levels.forEach((id,depth) => { el(id).onchange = () => setLevel(depth,el(id).value); });
+el('customer-region').onchange=()=>{drawSummary();filterRows();map.closePopup();};
+el('serial').onchange=()=>updateSites();
 let searchTimer;
 el('site-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>updateSites(''),150);};
 el('customer-search').oninput=filterRows;el('status').onchange=filterRows;
 el('prev').onclick=()=>{page--;renderRows();};el('next').onclick=()=>{page++;renderRows();};el('fit').onclick=fit;
-updateSites();
+populateLevels();drawSummary();updateSites();
 if (location.protocol==='file:') {
   (async()=>{
     el('files').disabled=true;
