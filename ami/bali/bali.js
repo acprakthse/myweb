@@ -3,6 +3,8 @@ const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('id-ID');
 const percent = new Intl.NumberFormat('id-ID',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
 const ratio = (count, total) => total ? percent.format(count / total) : '—';
+const feederCollator = new Intl.Collator('id',{numeric:true});
+let coverageSortKey = 'ratio', coverageDirection = -1;
 const { sites, regions, hierarchy } = baliInventory;
 const levels = ['region', 'ulp', 'feeder'];
 const levelNames = ['UP3', 'ULP', 'penyulang'];
@@ -83,6 +85,18 @@ function describeGroup(site) {
     group.map((value,i) => groupLabel(i,value || incomplete)).join(' / ')).join(' atau ') + ')';
   return path.map((value,i) => groupLabel(i,value)).join(' / ') + (status === 'Cocok' ? '' : ' · ' + status);
 }
+function compareCoverage([codeA, a], [codeB, b]) {
+  const byName = feederCollator.compare(feederLabel(codeA),feederLabel(codeB));
+  if (coverageSortKey === 'name') return coverageDirection * byName;
+  let difference;
+  if (coverageSortKey === 'ratio' || coverageSortKey === 'coverage') {
+    const metric = coverageSortKey === 'ratio' ? 'dcus' : 'equipped';
+    difference = a[metric] * b.transformers - b[metric] * a.transformers;
+  } else {
+    difference = a[coverageSortKey] - b[coverageSortKey];
+  }
+  return coverageDirection * difference || byName;
+}
 function drawCoverage() {
   const selected = levels.map(id => el(id).value);
   const search = el('coverage-search').value.trim().toUpperCase();
@@ -108,8 +122,8 @@ function drawCoverage() {
   el('coverage-feeders').textContent = fmt(active) + ' dari ' + fmt(buckets.size);
   const body = el('coverage-rows');
   const rows = document.createDocumentFragment();
-  for (const code of sortGroups(2,buckets.keys())) {
-    const bucket = buckets.get(code), row = document.createElement('tr'), cell = row.insertCell();
+  for (const [code,bucket] of [...buckets].sort(compareCoverage)) {
+    const row = document.createElement('tr'), cell = row.insertCell();
     const name = hierarchy.feederNames[code];
     cell.textContent = name || code;
     if (name) cell.append(node('small',code));
@@ -121,6 +135,41 @@ function drawCoverage() {
   if (!buckets.size) {
     const cell = body.insertRow().insertCell(); cell.colSpan = 6; cell.textContent = 'Tidak ada penyulang distribusi yang sesuai.';
   }
+}
+function drawCommunication() {
+  const conditions = Object.entries(baliInventory.communication);
+  const totals = new Map();
+  const rowTotals = new Map();
+  let total = 0;
+  for (const [condition, counts] of conditions) {
+    let subtotal = 0;
+    for (const [medium, count] of Object.entries(counts)) {
+      totals.set(medium,(totals.get(medium) || 0) + count);
+      subtotal += count;
+    }
+    rowTotals.set(condition,subtotal);
+    total += subtotal;
+  }
+  const media = [...totals.keys()].sort((a,b) => totals.get(b) - totals.get(a) || a.localeCompare(b,'id'));
+  const columns = el('media-columns');
+  for (const label of ['Kondisi lapangan',...media,'Total DCU']) {
+    const th = node('th',label); th.scope = 'col'; columns.append(th);
+  }
+  conditions.sort(([a],[b]) => rowTotals.get(b) - rowTotals.get(a) || a.localeCompare(b,'id'));
+  const body = el('media-rows');
+  for (const [condition, counts] of conditions) {
+    const row = body.insertRow(), th = node('th',condition);
+    th.scope = 'row'; row.append(th);
+    for (const medium of media) row.insertCell().textContent = fmt(counts[medium] || 0);
+    row.insertCell().textContent = fmt(rowTotals.get(condition));
+  }
+  const footer = el('media-total'), th = node('th','Total DCU unik');
+  th.scope = 'row'; footer.append(th);
+  for (const medium of media) {
+    const count = totals.get(medium);
+    footer.insertCell().textContent = fmt(count) + ' (' + ratio(count,total) + ')';
+  }
+  footer.insertCell().textContent = fmt(total);
 }
 function drawGroupSummary() {
   const depth = el('ulp').value ? 2 : el('region').value ? 1 : 0;
@@ -370,13 +419,27 @@ el('serial').onchange=()=>updateSites();
 let searchTimer;
 el('site-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>updateSites(''),150);};
 el('coverage-search').oninput=drawCoverage;
+const sortButtons = document.querySelectorAll('.coverage-table [data-sort]');
+for (const button of sortButtons) button.onclick = () => {
+  const key = button.dataset.sort;
+  coverageDirection = key === coverageSortKey ? -coverageDirection : key === 'name' ? 1 : -1;
+  coverageSortKey = key;
+  for (const item of sortButtons) {
+    const selected = item === button;
+    if (selected) item.parentElement.setAttribute('aria-sort',coverageDirection === 1 ? 'ascending' : 'descending');
+    else item.parentElement.removeAttribute('aria-sort');
+    item.querySelector('span').textContent = selected ? (coverageDirection === 1 ? '↑' : '↓') : '↕';
+  }
+  drawCoverage();
+  button.closest('.scroll').scrollTop = 0;
+};
 el('customer-search').oninput=filterRows;el('status').onchange=filterRows;
 el('prev').onclick=()=>{page--;renderRows();};el('next').onclick=()=>{page++;renderRows();};el('fit').onclick=fit;
 const withoutFeeder = hierarchy.coverage.reduce((sum,c,i) => sum + (hierarchy.groups[i][2] ? 0 : c.transformers),0);
 const excludedSNs = sitesBySN.size - hierarchy.coverage.reduce((sum,c) => sum + c.dcus,0);
 el('coverage-exclusions').textContent = 'Inventaris seluruh Bali mencakup semua status aset. Perhitungan per penyulang mengecualikan ' +
   fmt(withoutFeeder) + ' trafo tanpa penyulang dan ' + fmt(excludedSNs) + ' SN DCU yang kelompok penyulangnya belum pasti.';
-populateLevels();drawSummary();updateSites();
+populateLevels();drawSummary();updateSites();drawCommunication();
 if (location.protocol==='file:') {
   (async()=>{
     el('files').disabled=true;

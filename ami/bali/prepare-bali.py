@@ -25,6 +25,13 @@ def coordinate(value):
         return None
 
 
+def inventory_label(values):
+    labels = {value for value in values if value}
+    if not labels:
+        return "Belum diisi"
+    return next(iter(labels)) if len(labels) == 1 else "Berbeda antarentri"
+
+
 def transformer_hierarchy(sites):
     path = HERE.parent / "Data_ALL_20261129 (DIST BALI ALL TRAFO DIST).xlsx"
     codes_by_sn = defaultdict(set)
@@ -106,16 +113,24 @@ def main():
     rows = iter(wb.active.values)
     cols = {key: i for i, key in enumerate(next(rows))}
     sites = []
+    observations = defaultdict(set)
     for row in rows:
         sn = identifier(row[cols["SN sekarang"]])
         if not sn:
             continue
+        media, condition = (" ".join(str(row[cols[key]] or "").upper().split())
+                           for key in ("COMM. TYPE", "CHECK LAPANGAN"))
+        observations[sn].add((media, condition))
         up3 = row[cols["UP3"]].removeprefix("UP3 ").title()
         lat, lon = (coordinate(row[cols[key]]) for key in ("LATITUDE", "LONGITUDE"))
         if lat is None or lon is None or not (-9 <= lat <= -7 and 114 <= lon <= 116):
             lat = lon = None
         sites.append([sn, row[cols["Transformer No"]], row[cols["ULP"]], up3, lat, lon])
     wb.close()
+    communication = defaultdict(Counter)
+    for entries in observations.values():
+        media, conditions = zip(*entries)
+        communication[inventory_label(conditions).capitalize()][inventory_label(media)] += 1
     hierarchy = transformer_hierarchy(sites)
     serials = {s[0] for s in sites}
     transformers = defaultdict(set)
@@ -156,7 +171,8 @@ def main():
                     counts[i][sn] += 1
             wb.close()
             print(region, dict(outcomes[i]), flush=True)
-    data = dict(regions=REGIONS, sites=sites, counts=counts, outcomes=outcomes, hierarchy=hierarchy)
+    data = dict(regions=REGIONS, sites=sites, counts=counts, outcomes=outcomes, hierarchy=hierarchy,
+                communication=communication)
     (HERE / "inventory.js").write_text("const baliInventory = " + json.dumps(data, separators=(",", ":")) + ";\n", encoding="utf8")
     packed = base64.b64encode(gzip.compress(attachment.read_bytes(), mtime=0)).decode("ascii")
     (HERE / "roster-local.js").write_text('window.baliRoster = "' + packed + '";\n', encoding="ascii")

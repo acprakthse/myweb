@@ -26,6 +26,8 @@ dt,label,.muted{font-size:.9rem;color:#435f6d}dd{margin:0;font-size:1.35rem;font
 .view-nav,.coverage-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}.view-nav .switch,.coverage-head h2{margin:0}.view-nav a{color:#124e6c}
 #cakupan .stats{background:#eff7fa}#cakupan .ratio{color:white;background:#002941;border-radius:.65rem}#cakupan .ratio dt{color:#b6dfed}
 #cakupan .group-table{max-height:26rem}.coverage-table td:not(:first-child),.coverage-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.coverage-table td small{display:block;color:#526c79}.coverage-table th{vertical-align:bottom}
+.coverage-table th button{font:inherit;font-weight:inherit;text-align:inherit;border:0;border-radius:.2rem;background:transparent;padding:.3rem .15rem}.coverage-table th button:hover{text-decoration:underline}.coverage-table th button span{white-space:nowrap;color:#526c79}.coverage-table th[aria-sort] button{color:#124e6c;text-decoration:underline;text-underline-offset:.18em}
+#media-komunikasi :is(td,th):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}#media-komunikasi tbody th{background:white;font-weight:500}#media-komunikasi tfoot{background:#e5f3f8;font-weight:700}.view-nav nav{flex-wrap:wrap}
 input[type=checkbox]{accent-color:#002941}.map-bar span{margin-left:auto}
 #map{height:clamp(340px,55vh,710px);background:#b6dfed;isolation:isolate}.notice{margin:0;padding:.55rem 1rem;background:#e5f3f8}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:.45rem .65rem;border-bottom:1px solid #dce8ed}th{background:#e5f3f8}.num{font-variant-numeric:tabular-nums}
@@ -35,11 +37,11 @@ details{margin:1rem 0}summary{cursor:pointer;font-weight:650}.tools input[type=f
 @media(max-width:650px){.tools label{width:100%}.map-bar span{margin-left:0}.stats div{flex-basis:45%}}
 </style>
 <script defer src="../vendor/leaflet.js"></script>
-<script defer src="inventory.js?v=rasio-trafo-1"></script><script defer src="bali.js?v=rasio-trafo-1"></script>
+<script defer src="inventory.js?v=media-kondisi-1"></script><script defer src="bali.js?v=media-kondisi-1"></script>
 </head>
 <body><header><div class="wrap"><nav aria-label="Wilayah AMI"><a href="../index.html">AMI Padalarang</a><span aria-hidden="true">/</span><span>UID Bali</span></nav><h1>Peta DCU AMI Bali</h1></div></header>
 <main class="wrap">
-  <div class="view-nav"><div class="switch" role="group" aria-label="Tampilan peta"><button id="actual" aria-pressed="true">Koordinat DCU</button><button id="area" aria-pressed="false">Sebaran per area</button></div><a href="#cakupan">Ringkasan DCU / trafo</a></div>
+  <div class="view-nav"><div class="switch" role="group" aria-label="Tampilan peta"><button id="actual" aria-pressed="true">Koordinat DCU</button><button id="area" aria-pressed="false">Sebaran per area</button></div><nav aria-label="Ringkasan Bali"><a href="#cakupan">Ringkasan DCU / trafo</a><a href="#media-komunikasi">Media dan kondisi DCU</a></nav></div>
   <div class="tools"><label>UP3 trafo<select id="region"><option value="">Seluruh Bali</option></select></label>
     <label>ULP trafo<select id="ulp" disabled><option value="">Semua ULP</option></select></label>
     <label>Penyulang (feeder)<select id="feeder" disabled><option value="">Semua penyulang</option></select></label>
@@ -55,7 +57,14 @@ details{margin:1rem 0}summary{cursor:pointer;font-weight:650}.tools input[type=f
     <div class="coverage-head"><h2 id="coverage-title">Rasio DCU terhadap trafo distribusi</h2><label>Cari penyulang dalam ringkasan<input id="coverage-search" type="search" placeholder="Nama atau kode penyulang"></label></div>
     <p id="coverage-scope" class="muted" role="status"></p>
     <dl class="stats"><div class="ratio"><dt>Rasio DCU / trafo</dt><dd id="coverage-ratio">…</dd></div><div><dt>DCU unik pada penyulang</dt><dd id="coverage-dcus">…</dd></div><div><dt>Trafo distribusi</dt><dd id="coverage-transformers">…</dd></div><div><dt>Trafo dengan DCU teridentifikasi</dt><dd id="coverage-equipped">…</dd></div><div><dt>Penyulang dengan DCU</dt><dd id="coverage-feeders">…</dd></div></dl>
-    <div class="scroll group-table"><table class="coverage-table" aria-label="Persentase DCU dan trafo distribusi per penyulang"><thead><tr><th scope="col">Penyulang</th><th scope="col">DCU unik</th><th scope="col">Trafo distribusi</th><th scope="col">DCU / trafo</th><th scope="col">Trafo dengan DCU teridentifikasi</th><th scope="col">Cakupan trafo</th></tr></thead><tbody id="coverage-rows"></tbody></table></div>
+    <div class="scroll group-table"><table class="coverage-table" aria-label="Persentase DCU dan trafo distribusi per penyulang"><thead><tr>
+      <th scope="col"><button type="button" data-sort="name">Penyulang <span aria-hidden="true">↕</span></button></th>
+      <th scope="col"><button type="button" data-sort="dcus">DCU unik <span aria-hidden="true">↕</span></button></th>
+      <th scope="col"><button type="button" data-sort="transformers">Trafo distribusi <span aria-hidden="true">↕</span></button></th>
+      <th scope="col" aria-sort="descending"><button type="button" data-sort="ratio">DCU / trafo <span aria-hidden="true">↓</span></button></th>
+      <th scope="col"><button type="button" data-sort="equipped">Trafo dengan DCU teridentifikasi <span aria-hidden="true">↕</span></button></th>
+      <th scope="col"><button type="button" data-sort="coverage">Cakupan trafo <span aria-hidden="true">↕</span></button></th>
+    </tr></thead><tbody id="coverage-rows"></tbody></table></div>
     <p class="muted">Rasio membagi jumlah SN DCU unik dengan jumlah aset trafo distribusi (ASSETNUM) pada penyulang. Cakupan menghitung setiap trafo satu kali jika setidaknya satu DCU dapat dicocokkan tepat ke aset tersebut. Angka ringkasan dihitung dari total pada penyulang yang ditampilkan.</p>
     <p class="muted" id="coverage-exclusions"></p>
   </section>
@@ -81,5 +90,10 @@ details{margin:1rem 0}summary{cursor:pointer;font-weight:650}.tools input[type=f
       <div class="scroll"><table><thead><tr><th>ID pelanggan</th><th>UP3 pelanggan</th><th>ID trafo AMI</th><th>DCU induk dari AMI</th><th>SN inventaris</th><th>Status</th></tr></thead><tbody id="roster"></tbody></table></div>
       <div class="pager"><span class="muted" id="range" role="status"></span><div><button id="prev">Sebelumnya</button><button id="next">Berikutnya</button></div></div>
     </div>
+  </section>
+  <section class="panel" id="media-komunikasi" aria-labelledby="media-title">
+    <h2 id="media-title">DCU per media komunikasi dan kondisi</h2>
+    <p class="muted">Seluruh Bali · Setiap nomor seri DCU dihitung satu kali. Media komunikasi dan kondisi berasal dari kolom COMM. TYPE dan CHECK LAPANGAN pada inventaris DCU Bali.</p>
+    <div class="scroll"><table aria-labelledby="media-title"><thead><tr id="media-columns"></tr></thead><tbody id="media-rows"></tbody><tfoot><tr id="media-total"></tr></tfoot></table></div>
   </section>
 </main></body></html>
