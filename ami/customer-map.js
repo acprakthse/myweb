@@ -70,15 +70,33 @@ class CustomerTiles extends L.GridLayer {
   }
 }
 
-function makeCustomerMap(onDetail) {
-  const map = L.map('map', { minZoom: 2, maxZoom: 20, zoomSnap: .25, fadeAnimation: false });
+function makeBaseMap(id, toggle, notice) {
+  const map = L.map(id, { minZoom: 2, maxZoom: 20, zoomSnap: .25, fadeAnimation: false });
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxNativeZoom: 19, maxZoom: 20, noWrap: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   });
+  osm.addTo(map);
+  map.setView([-6.82, 107.45], 12);
+  L.control.scale({ imperial: false }).addTo(map);
+  const osmNotice = byId(notice);
+  const updateOsmNotice = () => {
+    osmNotice.hidden = !map.hasLayer(osm) || !osm.getContainer()?.querySelector('.osm-failed');
+  };
+  osm.on('tileerror', e => { e.tile.classList.add('osm-failed'); updateOsmNotice(); });
+  osm.on('load', updateOsmNotice);
+  byId(toggle).onchange = e => {
+    if (e.target.checked) osm.addTo(map);
+    else map.removeLayer(osm);
+    updateOsmNotice();
+  };
+  return map;
+}
+
+function makeCustomerMap(onDetail) {
+  const map = makeBaseMap('map', 'osm-layer', 'osm-notice');
+  let fitPending = false;
   const tiles = new CustomerTiles({ noWrap: true, pane: 'overlayPane', keepBuffer: 1 });
-  let activeLayer = tiles;
-  let areas;
   const stations = L.featureGroup();
   const connections = L.layerGroup().addTo(map);
   let stationBounds = L.latLngBounds([]);
@@ -88,30 +106,18 @@ function makeCustomerMap(onDetail) {
   };
   map.on('popupclose', () => connections.clearLayers());
   tiles.setCustomers([]);
-  osm.addTo(map);
   tiles.addTo(map);
-  map.setView([-6.82, 107.45], 12);
-  L.control.scale({ imperial: false }).addTo(map);
 
-  const osmNotice = byId('osm-notice');
-  const updateOsmNotice = () => {
-    osmNotice.hidden = !map.hasLayer(osm) || !osm.getContainer()?.querySelector('.osm-failed');
-  };
-  osm.on('tileerror', e => { e.tile.classList.add('osm-failed'); updateOsmNotice(); });
-  osm.on('load', updateOsmNotice);
-  byId('osm-layer').onchange = e => {
-    if (e.target.checked) osm.addTo(map);
-    else map.removeLayer(osm);
-    updateOsmNotice();
-  };
   byId('customer-layer').onchange = e => {
-    if (e.target.checked) activeLayer.addTo(map);
-    else { map.closePopup(); map.removeLayer(activeLayer); }
+    if (e.target.checked) tiles.addTo(map);
+    else { map.closePopup(); map.removeLayer(tiles); }
   };
   function fit() {
+    fitPending = !map.getContainer().clientWidth;
+    if (fitPending) return;
     const bounds = L.latLngBounds([]);
-    bounds.extend(activeLayer === tiles ? tiles.bounds : areas.getBounds());
-    if (activeLayer === tiles && map.hasLayer(stations)) bounds.extend(stationBounds);
+    bounds.extend(tiles.bounds);
+    if (map.hasLayer(stations)) bounds.extend(stationBounds);
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18, animate: false });
   }
   byId('fit-map').onclick = fit;
@@ -177,30 +183,9 @@ function makeCustomerMap(onDetail) {
       }
       if (byId('station-layer').checked) stations.addTo(map);
     },
-    setAreas(cells, label = 'pelanggan', breaks = [100, 500]) {
-      map.removeLayer(activeLayer);
-      areas = L.featureGroup();
-      for (const [y, x, count] of cells) {
-        const bounds = [[y / 100, x / 100], [(y + 1) / 100, (x + 1) / 100]];
-        const fillColor = count < breaks[0] ? '#B6DFED' : count < breaks[1] ? '#FD6E6E' : '#002941';
-        const cell = L.rectangle(bounds, { color: '#002941', weight: .8, fillOpacity: .68, fillColor });
-        const description = number.format(count) + ' ' + label + ' di area ini';
-        cell.bindTooltip(description).bindPopup(description).addTo(areas);
-      }
-      activeLayer = areas;
-      if (byId('customer-layer').checked) areas.addTo(map);
-      byId('point-count').textContent = number.format(cells.length) + ' area';
-      byId('fit-map').disabled = !cells.length;
-      fit();
-    },
-    resize() { map.invalidateSize({ pan: false }); },
+    resize() { map.invalidateSize({ pan: false }); if (fitPending) fit(); },
     setCustomers(rows) {
       map.closePopup();
-      if (activeLayer !== tiles) {
-        map.removeLayer(activeLayer);
-        activeLayer = tiles;
-        if (byId('customer-layer').checked) tiles.addTo(map);
-      }
       tiles.setCustomers(rows);
       const count = tiles.points.length;
       byId('point-count').textContent = number.format(count) + ' titik';
@@ -215,5 +200,37 @@ function makeCustomerMap(onDetail) {
       map.setView(coords, 18, { animate: false });
       popup([{ customer, coords }]);
     }
+  };
+}
+
+function makeAreaMap() {
+  const map = makeBaseMap('area-map', 'area-osm', 'area-osm-notice');
+  let areas = L.featureGroup();
+  byId('area-layer').onchange = e => {
+    if (e.target.checked) areas.addTo(map);
+    else map.removeLayer(areas);
+  };
+  function fit() {
+    const bounds = areas.getBounds();
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18, animate: false });
+  }
+  byId('area-fit').onclick = fit;
+  return {
+    resize() { map.invalidateSize({ pan: false }); },
+    setAreas(cells, label = 'pelanggan', breaks = [100, 500]) {
+      map.removeLayer(areas);
+      areas = L.featureGroup();
+      for (const [y, x, count] of cells) {
+        const bounds = [[y / 100, x / 100], [(y + 1) / 100, (x + 1) / 100]];
+        const fillColor = count < breaks[0] ? '#B6DFED' : count < breaks[1] ? '#FD6E6E' : '#002941';
+        const cell = L.rectangle(bounds, { color: '#002941', weight: .8, fillOpacity: .68, fillColor });
+        const description = number.format(count) + ' ' + label + ' di area ini';
+        cell.bindTooltip(description).bindPopup(description).addTo(areas);
+      }
+      if (byId('area-layer').checked) areas.addTo(map);
+      byId('area-count').textContent = number.format(cells.length) + ' area';
+      byId('area-fit').disabled = !cells.length;
+      fit();
+    },
   };
 }

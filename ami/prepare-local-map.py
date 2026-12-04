@@ -50,9 +50,6 @@ def main():
 
     payload = json.dumps([headers, rows, stations], ensure_ascii=False, separators=(",", ":")).encode()
     encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
-    (folder / "padalarang-local.js").write_text(
-        'window.padalarangLocal = "' + encoded + '";\n', encoding="ascii"
-    )
 
     # Public map: only cell counts. DCUs can occur in several cells.
     by_name = defaultdict(list)
@@ -79,6 +76,14 @@ def main():
                    matched=matched, unresolved=len(rows)-matched,
                    cells=[[y, x, count, len(dcus)] for (y, x), (count, dcus) in sorted(cells.items())])
     (folder / "network-areas.json").write_text(json.dumps(summary, separators=(",", ":")) + "\n", encoding="utf8")
+    # file:// cannot fetch the two public JSON files. Include their summaries
+    # alongside the local snapshot so both views work from a double-click.
+    customer_areas = json.loads((folder / "area-counts.json").read_text(encoding="utf8"))
+    area_data = json.dumps([customer_areas, summary], separators=(",", ":"))
+    (folder / "padalarang-local.js").write_text(
+        'window.padalarangLocal = "' + encoded + '";\nwindow.padalarangAreas = ' + area_data + ';\n',
+        encoding="ascii",
+    )
 
 
 if __name__ == "__main__":
