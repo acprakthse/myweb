@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peta Pelanggan AMI · Padalarang</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="ami-summary.css">
 <style>
   :root { color-scheme: light; font: 100%/1.5 Inter, "Segoe UI", sans-serif; color: #002941; background: #f1f7fa; }
   * { box-sizing: border-box; }
@@ -103,7 +104,8 @@
 <script defer src="hosted-map.js"></script>
 <script defer src="map-views.js?v=2"></script>
 <script defer src="jtm.js"></script>
-<script defer src="groups.js"></script>
+<script defer src="groups.js?v=2"></script>
+<script defer src="ami-summary.js"></script>
 <script defer src="gardu.js?v=3"></script>
 <script defer src="customer-map.js?v=3"></script>
 <script defer src="vendor/xlsx.mini.min.js"></script>
@@ -204,6 +206,17 @@
       <div><dt>Dengan koordinat</dt><dd id="located"></dd></div>
       <div><dt>Tanpa koordinat</dt><dd id="unlocated"></dd></div>
     </dl>
+    <section class="panel ami-insights" aria-labelledby="ami-summary-title">
+      <h2 id="ami-summary-title">Ringkasan AMI Padalarang</h2>
+      <p class="minor">Peringkat mencakup seluruh data yang dimuat, termasuk saat peta difilter. Satu ID dihitung sekali per feeder. Data tanpa feeder terpetakan dikecualikan dari peringkat.</p>
+      <div class="feeder-rankings">
+        <div><h3 id="top-dcu-title">5 feeder dengan DCU unik terbanyak</h3><ol id="top-dcu" aria-labelledby="top-dcu-title"></ol></div>
+        <div><h3 id="top-ami-title">5 feeder dengan pelanggan AMI terbanyak</h3><ol id="top-ami" aria-labelledby="top-ami-title"></ol></div>
+      </div>
+      <h3>Cakupan dan kelengkapan data AMI</h3>
+      <dl id="ami-indicators" class="indicator-grid"></dl>
+      <p class="minor">Persentase ini mengukur kelengkapan inventaris dan pemetaan. Penilaian kinerja komunikasi dan keberhasilan baca meter memerlukan data telemetri.</p>
+    </section>
     <section class="panel">
       <h2>Daftar pelanggan</h2>
       <p class="minor" id="relation-note" hidden>Induk gardu dicocokkan melalui nomor_gardu pelanggan dan name_gardu inventaris. DCU berasal dari dcu_id Excel. Klik pelanggan untuk melihat garis relasinya ke gardu. Lokasi fisik DCU belum tersedia.</p>
@@ -382,7 +395,8 @@ async function loadData(getExcel, getDatabase, getGardu, getJtm) {
 function displayData(stationRows, segments) {
   installNetwork(stationRows);
   installJtm(segments);
-  installGroups(segments);
+  const feederGroups = installGroups(segments);
+  renderAmiSummary(feederGroups);
   byId('relation-note').hidden = !network;
   const count = customers.filter(c => c.points?.length).length;
   byId('total').textContent = number.format(customers.length);

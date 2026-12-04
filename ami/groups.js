@@ -97,4 +97,5 @@ function installGroups(segments) {
   choice.onchange = selectGroup;
   recap.ontoggle = renderRecap;
   setMode();
+  return feederGroups;
 }

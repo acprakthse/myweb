@@ -1,0 +1,32 @@
+.feeder-rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  margin: 1rem 0;
+}
+.ami-insights h3 { margin: 0 0 .6rem; font-size: 1rem; }
+.feeder-rankings ol { list-style: none; padding: 0; margin: 0; }
+.rank-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .2rem .45rem;
+  padding: .35rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.rank-position { grid-row: 1 / 3; color: #49616b; }
+.rank-name { overflow-wrap: anywhere; }
+.rank-track { grid-column: 2 / -1; height: .3rem; background: #e5f3f8; border-radius: .3rem; overflow: hidden; }
+.rank-track span { display: block; height: 100%; background: #002941; }
+#top-ami .rank-track span { background: #fd6e6e; }
+.ami-insights .indicator-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin: .5rem 0;
+}
+.indicator-grid > div { background: #eff7fa; padding: .75rem 1rem; border-radius: .5rem; }
+.indicator-value { font-size: 1.4rem; font-weight: 700; }
+@media (max-width: 720px) {
+  .feeder-rankings, .ami-insights .indicator-grid { grid-template-columns: 1fr; }
+}
