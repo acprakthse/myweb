@@ -79,6 +79,14 @@ function makeCustomerMap(onDetail) {
   const tiles = new CustomerTiles({ noWrap: true, pane: 'overlayPane', keepBuffer: 1 });
   let activeLayer = tiles;
   let areas;
+  const stations = L.featureGroup();
+  const connections = L.layerGroup().addTo(map);
+  let stationBounds = L.latLngBounds([]);
+  byId('station-layer').onchange = e => {
+    if (e.target.checked) stations.addTo(map);
+    else { map.removeLayer(stations); connections.clearLayers(); }
+  };
+  map.on('popupclose', () => connections.clearLayers());
   tiles.setCustomers([]);
   osm.addTo(map);
   tiles.addTo(map);
@@ -101,7 +109,9 @@ function makeCustomerMap(onDetail) {
     else { map.closePopup(); map.removeLayer(activeLayer); }
   };
   function fit() {
-    const bounds = activeLayer === tiles ? tiles.bounds : areas.getBounds();
+    const bounds = L.latLngBounds([]);
+    bounds.extend(activeLayer === tiles ? tiles.bounds : areas.getBounds());
+    if (activeLayer === tiles && map.hasLayer(stations)) bounds.extend(stationBounds);
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18, animate: false });
   }
   byId('fit-map').onclick = fit;
@@ -115,23 +125,67 @@ function makeCustomerMap(onDetail) {
       const detail = element('button', id || 'Detail pelanggan', 'id');
       detail.onclick = () => onDetail(customer);
       content.append(element('strong', name || 'Pelanggan AMI'), detail);
+      if (network) {
+        content.append(element('span', 'Gardu: ' + (customer.station?.name || 'Induk belum terpetakan')),
+          element('span', 'DCU (AMI): ' + (customer.dcu || 'Tidak tercatat')));
+      }
     }
     content.append(element('div', hits[0].coords.join(', '), 'minor'));
     L.popup({ maxHeight: 200 }).setLatLng(hits[0].coords).setContent(content).openOn(map);
+    connections.clearLayers();
+    if (map.hasLayer(stations)) {
+      for (const { customer, coords } of hits) {
+        if (customer.station?.coords) L.polyline([coords, customer.station.coords], {
+          color: '#002941', dashArray: '5 5', weight: 2, interactive: false
+        }).addTo(connections);
+      }
+    }
   }
   map.on('click', e => {
     if (map.hasLayer(tiles)) popup(tiles.nearest(e.latlng, map.getZoom()));
   });
   return {
-    setAreas(cells) {
+    showStations(list) {
+      stations.clearLayers();
+      connections.clearLayers();
+      stationBounds = L.latLngBounds([]);
+      for (const s of list) {
+        if (!s.coords) continue;
+        stationBounds.extend(s.coords);
+        const marker = L.circleMarker(s.coords, { radius: s.dcus.size ? 6 : 4, weight: 2,
+          color: '#002941', fillColor: s.dcus.size ? '#B6DFED' : '#fff', fillOpacity: 1,
+          bubblingMouseEvents: false });
+        marker.bindTooltip(element('span', s.name));
+        marker.on('click', () => {
+          const content = element('div', undefined, 'point-details');
+          content.append(element('strong', s.name), element('span', s.id),
+            element('span', number.format(s.customers) + ' pelanggan AMI · ' + s.dcus.size + ' DCU terkait'));
+          for (const [id, count] of s.dcus) content.append(element('span', id + ' · ' + number.format(count) + ' pelanggan'));
+          const choose = element('button', 'Tampilkan pelanggan gardu');
+          choose.onclick = () => {
+            byId('station-filter').value = s.id;
+            byId('dcu-filter').value = '';
+            byId('query').value = '';
+            byId('filter').value = 'all';
+            updateDcuOptions();
+            applyFilter();
+          };
+          content.append(choose);
+          L.popup({ maxHeight: 200 }).setLatLng(s.coords).setContent(content).openOn(map);
+        });
+        marker.addTo(stations);
+      }
+      if (byId('station-layer').checked) stations.addTo(map);
+    },
+    setAreas(cells, label = 'pelanggan', breaks = [100, 500]) {
       map.removeLayer(activeLayer);
       areas = L.featureGroup();
       for (const [y, x, count] of cells) {
         const bounds = [[y / 100, x / 100], [(y + 1) / 100, (x + 1) / 100]];
-        const fillColor = count < 100 ? '#B6DFED' : count < 500 ? '#FD6E6E' : '#002941';
+        const fillColor = count < breaks[0] ? '#B6DFED' : count < breaks[1] ? '#FD6E6E' : '#002941';
         const cell = L.rectangle(bounds, { color: '#002941', weight: .8, fillOpacity: .68, fillColor });
-        const label = number.format(count) + ' pelanggan di area ini';
-        cell.bindTooltip(label).bindPopup(label).addTo(areas);
+        const description = number.format(count) + ' ' + label + ' di area ini';
+        cell.bindTooltip(description).bindPopup(description).addTo(areas);
       }
       activeLayer = areas;
       if (byId('customer-layer').checked) areas.addTo(map);
@@ -150,7 +204,7 @@ function makeCustomerMap(onDetail) {
       tiles.setCustomers(rows);
       const count = tiles.points.length;
       byId('point-count').textContent = number.format(count) + ' titik';
-      byId('fit-map').disabled = !count;
+      byId('fit-map').disabled = !count && !stationBounds.isValid();
       byId('empty-map').hidden = !!count;
       fit();
     },
