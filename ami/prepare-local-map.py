@@ -33,7 +33,7 @@ def main():
 
     equipment = folder / "All Gardu Padalarang.sqlite"
     with closing(sqlite3.connect(equipment.as_uri() + "?mode=ro", uri=True)) as db:
-        stations = db.execute("SELECT id_gardu, name_gardu, lat, long FROM blokgardu ORDER BY name_gardu").fetchall()
+        stations = db.execute("SELECT id_gardu, name_gardu, lat, long, id_jtm FROM blokgardu ORDER BY name_gardu").fetchall()
 
     workbook = load_workbook(folder / "AMI ODA Padalarang.xlsx", read_only=True, data_only=True)
     try:
@@ -48,13 +48,15 @@ def main():
     finally:
         workbook.close()
 
-    payload = json.dumps([headers, rows, stations], ensure_ascii=False, separators=(",", ":")).encode()
+    jtm_file = folder / "All JTM Padalarang.sqlite"
+    jtm = base64.b64encode(jtm_file.read_bytes()).decode("ascii") if jtm_file.exists() else None
+    payload = json.dumps([headers, rows, stations, jtm], ensure_ascii=False, separators=(",", ":")).encode()
     encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode("ascii")
 
     # Public map: only cell counts. DCUs can occur in several cells.
     by_name = defaultdict(list)
     cells = {}
-    for idx, (_, name, lat, lon) in enumerate(stations):
+    for idx, (_, name, lat, lon, _) in enumerate(stations):
         cell = (math.floor(lat * 100), math.floor(lon * 100))
         by_name[name.strip().upper()].append((idx, cell))
         cells.setdefault(cell, [0, set()])[0] += 1
@@ -76,14 +78,11 @@ def main():
                    matched=matched, unresolved=len(rows)-matched,
                    cells=[[y, x, count, len(dcus)] for (y, x), (count, dcus) in sorted(cells.items())])
     (folder / "network-areas.json").write_text(json.dumps(summary, separators=(",", ":")) + "\n", encoding="utf8")
-    # file:// cannot fetch the two public JSON files. Include their summaries
-    # alongside the local snapshot so both views work from a double-click.
+    # Plain scripts work both over HTTP and from file:// without a data import.
     customer_areas = json.loads((folder / "area-counts.json").read_text(encoding="utf8"))
     area_data = json.dumps([customer_areas, summary], separators=(",", ":"))
-    (folder / "padalarang-local.js").write_text(
-        'window.padalarangLocal = "' + encoded + '";\nwindow.padalarangAreas = ' + area_data + ';\n',
-        encoding="ascii",
-    )
+    (folder / "area-summary.js").write_text('const padalarangAreas = ' + area_data + ';\n', encoding="ascii")
+    (folder / "padalarang-local.js").write_text('window.padalarangLocal = "' + encoded + '";\n', encoding="ascii")
 
 
 if __name__ == "__main__":

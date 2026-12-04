@@ -3,7 +3,9 @@
 function readGardu(SQL, bytes) {
   const db = new SQL.Database(new Uint8Array(bytes));
   try {
-    return db.exec('SELECT id_gardu, name_gardu, lat, long FROM blokgardu ORDER BY name_gardu')[0]?.values || [];
+    const columns = db.exec('PRAGMA table_info(blokgardu)')[0]?.values || [];
+    const parent = columns.some(col => col[1].toLowerCase() === 'id_jtm') ? 'id_jtm' : 'NULL';
+    return db.exec('SELECT id_gardu, name_gardu, lat, long, ' + parent + ' FROM blokgardu ORDER BY name_gardu')[0]?.values || [];
   } finally { db.close(); }
 }
 
@@ -30,9 +32,9 @@ function readCustomerGIS(SQL, bytes) {
 
 function buildNetwork(stationRows, rows, dcuColumn) {
   const stations = [], names = new Map(), dcus = new Map();
-  for (const [id, rawName, lat, lon] of stationRows) {
+  for (const [id, rawName, lat, lon, jtmId] of stationRows) {
     const name = String(rawName ?? '').trim();
-    const station = { id, name, coords: null, customers: 0, dcus: new Map() };
+    const station = { id, name, jtmId, coords: null, customers: 0, dcus: new Map() };
     if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 &&
         Math.abs(lon) <= 180 && (lat || lon)) station.coords = [lat, lon];
     const key = name.toUpperCase();

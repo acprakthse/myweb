@@ -1,6 +1,6 @@
 'use strict';
 
-function initMapViews(defaultView, loadSummary) {
+function initMapViews(defaultView) {
   let areaMap, areaData, drawnMetric;
   const metricSelect = byId('area-metric');
   const areaPanel = byId('area-view');
@@ -27,10 +27,10 @@ function initMapViews(defaultView, loadSummary) {
     drawnMetric = metric;
   }
 
-  async function initAreas() {
+  function initAreas() {
     areaMap = makeAreaMap();
     try {
-      areaData = await loadSummary();
+      areaData = padalarangAreas;
       const grid = areaData[1];
       byId('network-summary').textContent = number.format(grid.stations) + ' gardu inventaris · ' +
         number.format(grid.matched) + ' pelanggan terhubung ke ' + grid.linkedStations + ' gardu · ' +
@@ -63,12 +63,4 @@ function initMapViews(defaultView, loadSummary) {
   byId('area-button').onclick = () => switchView('area');
   metricSelect.onchange = drawAreas;
   switchView(defaultView);
-}
-
-async function loadPublicSummary() {
-  return Promise.all(['area-counts.json', 'network-areas.json'].map(async path => {
-    const response = await fetch(path);
-    if (!response.ok) throw new Error(path);
-    return response.json();
-  }));
 }

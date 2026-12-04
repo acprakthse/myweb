@@ -98,6 +98,20 @@ function makeCustomerMap(onDetail) {
   let fitPending = false;
   const tiles = new CustomerTiles({ noWrap: true, pane: 'overlayPane', keepBuffer: 1 });
   const stations = L.featureGroup();
+  map.createPane('jtmPane').style.zIndex = 380;
+  const jtm = L.featureGroup();
+  const normalLine = { color: '#226c88', weight: 3, opacity: .85 };
+  const highlightedLine = { color: '#b94437', weight: 5, opacity: 1 };
+  let highlighted = [], jtmBounds = L.latLngBounds([]);
+  function highlightStation(station) {
+    for (const segment of highlighted) segment.line.setStyle(normalLine);
+    highlighted = station?.segments || [];
+    for (const segment of highlighted) segment.line.setStyle(highlightedLine).bringToFront();
+  }
+  byId('jtm-layer').onchange = event => {
+    if (event.target.checked) jtm.addTo(map);
+    else map.removeLayer(jtm);
+  };
   const connections = L.layerGroup().addTo(map);
   let stationBounds = L.latLngBounds([]);
   byId('station-layer').onchange = e => {
@@ -118,6 +132,8 @@ function makeCustomerMap(onDetail) {
     const bounds = L.latLngBounds([]);
     bounds.extend(tiles.bounds);
     if (map.hasLayer(stations)) bounds.extend(stationBounds);
+    if (map.hasLayer(jtm) && !byId('query').value && byId('filter').value === 'all' &&
+        !byId('station-filter').value && !byId('dcu-filter').value) bounds.extend(jtmBounds);
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18, animate: false });
   }
   byId('fit-map').onclick = fit;
@@ -151,7 +167,29 @@ function makeCustomerMap(onDetail) {
     if (map.hasLayer(tiles)) popup(tiles.nearest(e.latlng, map.getZoom()));
   });
   return {
+    setJtm(segments) {
+      map.removeLayer(jtm);
+      jtm.clearLayers();
+      highlighted = [];
+      byId('jtm-switch').hidden = !segments.length;
+      for (const segment of segments) {
+        const line = L.polyline(segment.paths, { ...normalLine, pane: 'jtmPane', bubblingMouseEvents: false });
+        line.bindPopup(() => {
+          const box = element('div', undefined, 'point-details');
+          box.append(element('strong', segment.name || 'Segmen JTM'));
+          for (const station of segment.stations) {
+            box.append(element('span', station.name + (station.jtmConfirmed ? ' · cocok ID' : ' · kandidat dari nama')));
+          }
+          return box;
+        });
+        segment.line = line.addTo(jtm);
+      }
+      jtmBounds = jtm.getBounds();
+      byId('jtm-label').textContent = 'JTM (' + number.format(segments.length) + ' segmen)';
+      if (segments.length && byId('jtm-layer').checked) jtm.addTo(map);
+    },
     showStations(list) {
+      highlightStation(list.find(s => s.id === byId('station-filter').value));
       stations.clearLayers();
       connections.clearLayers();
       stationBounds = L.latLngBounds([]);
@@ -163,10 +201,12 @@ function makeCustomerMap(onDetail) {
           bubblingMouseEvents: false });
         marker.bindTooltip(element('span', s.name));
         marker.on('click', () => {
+          highlightStation(s);
           const content = element('div', undefined, 'point-details');
           content.append(element('strong', s.name), element('span', s.id),
             element('span', number.format(s.customers) + ' pelanggan AMI · ' + s.dcus.size + ' DCU terkait'));
           for (const [id, count] of s.dcus) content.append(element('span', id + ' · ' + number.format(count) + ' pelanggan'));
+          if (s.segments) content.append(stationJtmInfo(s));
           const choose = element('button', 'Tampilkan pelanggan gardu');
           choose.onclick = () => {
             byId('station-filter').value = s.id;

@@ -95,9 +95,11 @@
   }
 </style>
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="map-views.js"></script>
-<script defer src="gardu.js"></script>
-<script defer src="customer-map.js"></script>
+<script defer src="area-summary.js"></script>
+<script defer src="map-views.js?v=2"></script>
+<script defer src="jtm.js"></script>
+<script defer src="gardu.js?v=2"></script>
+<script defer src="customer-map.js?v=2"></script>
 <script defer src="vendor/xlsx.mini.min.js"></script>
 <script defer src="vendor/sql-asm.js"></script>
 </head>
@@ -142,7 +144,7 @@
   <section id="exact-view" aria-labelledby="exact-button" hidden>
   <section id="loader" class="panel">
     <h2>Buka koordinat dari perangkat</h2>
-    <p class="load" id="load-message" role="status">Pilih AMI ODA Padalarang.xlsx dan All Pelanggan Padalarang.sqlite. Sertakan All Gardu Padalarang.sqlite untuk melihat relasi pelanggan, gardu, dan DCU. Pilih berkas sekaligus. Browser membacanya di perangkat Anda.</p>
+    <p class="load" id="load-message" role="status">Pilih AMI ODA Padalarang.xlsx dan All Pelanggan Padalarang.sqlite. Sertakan All Gardu Padalarang.sqlite untuk melihat relasi pelanggan, gardu, dan DCU. Tambahkan All JTM Padalarang.sqlite untuk menampilkan jalur JTM. Pilih berkas sekaligus. Browser membacanya di perangkat Anda.</p>
     <label id="choose">Pilih berkas lokal
       <input class="pick" id="files" type="file" multiple accept=".xlsx,.sqlite">
     </label>
@@ -166,11 +168,13 @@
     <div class="map-tools">
       <label><input type="checkbox" id="customer-layer" checked><span class="dot" aria-hidden="true"></span>Pelanggan AMI</label>
       <label id="station-switch" hidden><input type="checkbox" id="station-layer" checked>Gardu distribusi</label>
+      <label id="jtm-switch" hidden><input type="checkbox" id="jtm-layer" checked><span id="jtm-label">JTM</span></label>
       <label><input type="checkbox" id="osm-layer" checked>OpenStreetMap</label>
       <span id="point-count" class="minor" role="status"></span>
       <button type="button" id="fit-map" disabled>Tampilkan semua titik</button>
     </div>
     <div id="map" class="map-surface" aria-label="Peta interaktif pelanggan Padalarang"></div>
+    <p class="map-notice" id="jtm-status" hidden></p>
     <p class="map-notice" id="network-status" hidden></p>
     <p class="map-notice" id="empty-map" hidden>Tidak ada titik koordinat untuk hasil ini.</p>
     <p class="map-notice" id="osm-notice" hidden>Sebagian peta dasar gagal dimuat. Periksa koneksi internet untuk melihat OpenStreetMap.</p>
@@ -203,6 +207,7 @@
 const byId = id => document.getElementById(id);
 const excelName = 'AMI ODA Padalarang.xlsx';
 const dbName = 'All Pelanggan Padalarang.sqlite';
+const jtmName = 'All JTM Padalarang.sqlite';
 const garduName = 'All Gardu Padalarang.sqlite';
 const pageSize = 50;
 const number = new Intl.NumberFormat('id-ID');
@@ -278,6 +283,12 @@ function showDetail(customer) {
     relation.append(element('dt', 'Gardu distribusi'), element('dd', customer.station ?
       customer.station.name + ' · ' + customer.station.id : 'Belum terpetakan · ' + origin));
     fields.append(relation);
+    if (customer.station?.segments) {
+      const relationJtm = element('div'), description = element('dd');
+      description.append(stationJtmInfo(customer.station));
+      relationJtm.append(element('dt', 'JTM'), description);
+      fields.append(relationJtm);
+    }
   }
   showLocation(value, customer);
   field.append(element('dt', 'Koordinat SQLite'), value);
@@ -328,24 +339,26 @@ function applyFilter() {
   customerMap.setCustomers(filtered);
 }
 
-async function loadData(getExcel, getDatabase, getGardu) {
+async function loadData(getExcel, getDatabase, getGardu, getJtm) {
   byId('loader').hidden = false;
   byId('choose').hidden = true;
   byId('load-message').textContent = 'Membaca Excel dan mencocokkan ID pelanggan dengan SQLite…';
   try {
-    const [excel, database, inventory, SQL] = await Promise.all([getExcel(), getDatabase(), getGardu?.(), initSqlJs()]);
+    const [excel, database, inventory, lineData, SQL] = await Promise.all([getExcel(), getDatabase(), getGardu?.(), getJtm?.(), initSqlJs()]);
+    const segments = lineData ? readJtm(SQL, lineData) : [];
     const stationRows = inventory ? readGardu(SQL, inventory) : null;
     locations = readCustomerGIS(SQL, database);
     customers = readWorkbook(excel);
-    displayData(stationRows);
+    displayData(stationRows, segments);
   } catch (error) {
     byId('load-message').textContent = 'Data gagal dimuat. ' + error.message;
     byId('choose').hidden = false;
   }
 }
 
-function displayData(stationRows) {
+function displayData(stationRows, segments) {
   installNetwork(stationRows);
+  installJtm(segments);
   byId('relation-note').hidden = !network;
   const count = customers.filter(c => c.points?.length).length;
   byId('total').textContent = number.format(customers.length);
@@ -370,15 +383,16 @@ byId('files').onchange = event => {
   const files = Array.from(event.target.files);
   event.target.value = '';
   const find = name => files.find(f => f.name.toLowerCase() === name.toLowerCase());
-  const excel = find(excelName), db = find(dbName), inventory = find(garduName);
-  if (excel && db) loadData(() => excel.arrayBuffer(), () => db.arrayBuffer(), inventory && (() => inventory.arrayBuffer()));
+  const excel = find(excelName), db = find(dbName), inventory = find(garduName), lines = find(jtmName);
+  if (excel && db) loadData(() => excel.arrayBuffer(), () => db.arrayBuffer(),
+    inventory && (() => inventory.arrayBuffer()), lines && (() => lines.arrayBuffer()));
   else {
     byId('loader').hidden = false;
     byId('choose').hidden = false;
     byId('load-message').textContent = 'Pilih kedua berkas sekaligus: ' + excelName + ' dan ' + dbName + '.';
   }
 };
-window.addEventListener('DOMContentLoaded', () => initMapViews('area', loadPublicSummary));
+window.addEventListener('DOMContentLoaded', () => initMapViews('area'));
 </script>
 </body>
 </html>
