@@ -876,6 +876,12 @@ window.THREE=await loadThree();
   const chargeBays=[{x:-3.34,vehicle:'forklift',moving:true},{x:-2.22},{x:-.56,moving:true},
     {x:.56},{x:2.22},{x:3.34}];
   const craneSetback=.92,shipOffset=.92,workingShipScale=1.17;
+  const shoreSetback=.65, bowInlet={x:-4.73,y:1.04,z:.51};
+  // The vessel's socket face expressed in the cabinet's quay-aligned coordinates.
+  const berthSocketY=.015+bowInlet.y*workingShipScale-.822;
+  const berthSocketZ=bowInlet.z*workingShipScale-(shoreSetback+shipOffset)*siteScale;
+  const shorePlugPoses=[[.30,.61,-.28],[.30,1.03,-.32],
+    [0,berthSocketY,berthSocketZ+.36],[0,berthSocketY,berthSocketZ]];
   const cargoHeight=.46,workingLoadHeight=cargoHeight*workingShipScale,workDuration=24;
   const shipReach=(craneSetback+shipOffset)*siteScale-.28*workingShipScale, yardReach=-1.50, cableTop=3.52;
   const shipDeck=.015+(.612+cargoHeight)*workingShipScale-.822;
@@ -893,7 +899,7 @@ window.THREE=await loadThree();
     'generator-fuel-cell':'Generator fuel cell', 'pipa-proses':'Pipa proses', 'gedung-kantor':'Gedung perkantoran',
     'menara-kota':'Menara perkantoran', 'gedung-layanan':'Gedung layanan', 'gudang':'Gudang pelabuhan',
     'derek':'Derek pelabuhan', 'kapal-kargo':'Kapal peti kemas', 'kapal-kargo-terminal':'Kapal bongkar muat',
-    'kapal-feeder':'Kapal pengumpan', 'peti-kemas':'Peti kemas',
+    'kapal-feeder':'Kapal pengumpan', 'peti-kemas':'Peti kemas', 'ops-dermaga':'Sambungan listrik darat OPS',
     'dermaga':'Modul dermaga', 'mobil':'Mobil', 'pohon':'Pohon peneduh', 'palem':'Palem pantai',
     'kanopi-parkir':'Kanopi parkir', 'stasiun-pengisian':'Stasiun pengisian dermaga',
     'forklift':'Forklift','jaringan-energi':'Jaringan aliran energi'
@@ -1002,7 +1008,7 @@ window.THREE=await loadThree();
       return put(g,geo,'#ffffff',0,0,0);
     }
     function bake(g) {
-      const pieces = g.children.filter(o => o.isMesh && !o.userData.siteBoard);
+      const pieces = g.children.filter(o => o.isMesh && !o.userData.siteBoard && !o.morphTargetInfluences);
       g.children.filter(o => o.isGroup).forEach(bake);
       if (!pieces.length) return;
       const pos = [], norms = [], rgb = [], indices = [];
@@ -1426,6 +1432,7 @@ window.THREE=await loadThree();
     A:['010','101','111','101','101'],C:['011','100','100','100','011'],E:['111','100','110','100','111'],
     F:['111','100','110','100','100'],G:['011','100','101','101','011'],H:['101','101','111','101','101'],
     I:['111','010','010','010','111'],L:['100','100','100','100','111'],N:['101','111','111','111','101'],R:['110','101','110','101','101'],
+    O:['111','101','101','101','111'],P:['110','101','110','100','100'],
     S:['011','100','010','001','110'],T:['111','010','010','010','010'],U:['101','101','101','101','111'],
     '2':['110','001','010','100','111'],'-':['000','000','111','000','000'],' ':['000','000','000','000','000']
   };
@@ -1566,6 +1573,65 @@ window.THREE=await loadThree();
     k.take(g,start,'transformator',x,.82,z);
   }
 
+  function shipPowerInlet(k,ship) {
+    const inlet=k.group('Soket OPS haluan',ship);
+    inlet.position.set(bowInlet.x,bowInlet.y,bowInlet.z);
+    k.box(inlet,'#71838a',0,-.34,-.17,.34,.09,.31);
+    k.box(inlet,'#e2e9e7',0,-.13,-.16,.29,.37,.25);
+    k.beam(inlet,'#bd944b',[0,0,-.065],[0,0,-.012],.125,16);
+    k.beam(inlet,'#263c48',[0,0,-.014],[0,0,0],.097,16);
+  }
+
+  function shorePowerStation(k,port,shipStation) {
+    const T=k.THREE,unit=k.tag(k.group('',port),'ops-dermaga');
+    const [x,z]=seaBerth.point(shipStation+bowInlet.x*workingShipScale/siteScale,-shoreSetback);
+    unit.position.set(x,.822,z);
+    unit.rotation.y=seaBerth.angle;
+    k.box(unit,'#788b91',-.35,.045,0,1.40,.09,.87);
+    k.box(unit,'#e9eeeb',-.44,.65,0,.95,1.13,.69);
+    k.box(unit,P.navy,-.44,1.23,0,1.02,.10,.76);
+    k.box(unit,'#76b7b6',-.44,1.16,-.351,.95,.055,.022);
+    const face=k.group('Pintu kabinet OPS',unit);
+    face.position.set(-.44,0,-.352);face.rotation.y=Math.PI;
+    plantPlate(k,face,'OPS',0,.89,.012,.66);
+    for(let i=0;i<4;i++) k.box(face,'#728a92',.04,.28+i*.061,.012,.44,.025,.022);
+    k.box(face,'#3a5363',-.35,.60,.038,.043,.16,.048);
+    const side=k.group('Pelat samping OPS',unit);
+    side.position.set(-.922,0,0);side.rotation.y=-Math.PI/2;
+    plantPlate(k,side,'OPS',0,.85,.008,.52);
+    k.cyl(unit,'#263f4b',-.78,1.30,-.17,.078,.078,.065,12);
+    k.cyl(unit,'#537473',-.78,1.38,-.17,.063,.063,.13,12);
+    const lamp=k.group('Indikator daya OPS',unit);
+    lamp.position.set(-.78,1.38,-.17);lamp.userData.shoreJoint='lamp';
+    k.cyl(lamp,'#4cfaab',0,0,0,.072,.066,.13,12);
+    lamp.scale.setScalar(.01);
+
+    // Open holster to the right of the cabinet, and the strain relief for the cable.
+    k.box(unit,'#718690',.17,.49,-.15,.38,.07,.26);
+    for(const sx of [.18,.42]) k.box(unit,'#385665',sx,.555,-.15,.035,.105,.22);
+    k.beam(unit,P.slate,[-.06,.55,-.29],[.06,.55,-.29],.081,12);
+    const plug=k.group('Steker OPS',unit);
+    plug.position.fromArray(shorePlugPoses[0]);plug.userData.shoreJoint='plug';
+    k.beam(plug,'#334958',[0,0,-.064],[0,0,.05],.078,12);
+    k.beam(plug,'#e4b550',[0,0,.016],[0,0,.10],.112,12);
+    k.beam(plug,'#365d70',[0,0,.096],[0,0,.245],.089,12);
+    k.beam(plug,'#273e4a',[0,0,.239],[0,0,.33],.063,12);
+    for(const dz of [.13,.18,.23]) k.beam(plug,'#273e4a',[0,0,dz],[0,0,dz+.018],.095,12);
+
+    // All poses have identical tube topology. Their endpoints interpolate with the plug.
+    const cablePose=([px,py,pz])=>{
+      const tail=pz+.33;
+      const curve=new T.CubicBezierCurve3(new T.Vector3(.06,.55,-.29),
+        new T.Vector3(.24,.25,-.43),new T.Vector3(px,py-.09,tail+.45),new T.Vector3(px,py,tail));
+      return new T.TubeGeometry(curve,18,.048,9,false);
+    };
+    const [cable,...poses]=shorePlugPoses.map(cablePose);
+    for(const attribute of ['position','normal']) cable.morphAttributes[attribute]=poses.map(p=>p.attributes[attribute]);
+    const lead=new T.Mesh(cable,new T.MeshStandardMaterial({color:'#263d4b',roughness:.90}));
+    lead.name='Kabel fleksibel OPS';lead.userData.shoreJoint='cable';
+    lead.castShadow=lead.receiveShadow=true;unit.add(lead);
+  }
+
   function harbor(k,root) {
     const g=k.group('Pelabuhan logistik',root);
     const deck=k.tag(k.group('',g),'dermaga');
@@ -1668,6 +1734,7 @@ window.THREE=await loadThree();
       }
       k.faces(ship,hull);
       if(working) {
+        shipPowerInlet(k,ship);
         for(let bay=0;bay<7;bay++) for(const side of [-1,1]) {
           const x=-3.89+bay*1.10,z=side*.28;
           const handling=side>0 && bay%2===1;
@@ -1711,6 +1778,7 @@ window.THREE=await loadThree();
     const shipStation=craneStation+.59*workingShipScale/siteScale,span=5.82*workingShipScale;
     vessel('kapal-kargo-terminal',seaBerth.point(shipStation-.535*span,shipOffset),
       seaBerth.point(shipStation+.465*span,shipOffset),false,true);
+    shorePowerStation(k,g,shipStation);
 
     const craneSpacing=2.20*workingShipScale/siteScale;
     for(const x of [-.67,.67]) {
@@ -1914,6 +1982,38 @@ window.THREE=await loadThree();
     const a=keys[j-1],b=keys[j],p=(t-a[0])/(b[0]-a[0]),ease=p*p*(3-2*p);
     return a.slice(1).map((v,i)=>v+(b[i+1]-v)*ease);
   }
+  // Hoist from the holster, line up with the inlet, then insert straight along its axis.
+  const shoreKeys=[
+    [0,0,0,0],[.70,0,0,0],[1.55,1,0,0],[3.20,0,1,0],
+    [4,0,0,1],[7.8,0,0,1],[8.6,0,1,0],[10.2,1,0,0],[11.1,0,0,0],[12,0,0,0]
+  ];
+  function shoreTrack(T,node,times) {
+    const joint=node.userData.shoreJoint;
+    if(joint==='lamp') {
+      const keys=[0,4,7.8,12,16,19.8,24],values=[];
+      for(const t of keys) {
+        const scale=t%12>=4 && t%12<7.8 ? 1 : .01;
+        values.push(scale,scale,scale);
+      }
+      return new T.VectorKeyframeTrack(node.uuid+'.scale',keys,values,T.InterpolateDiscrete);
+    }
+    const values=[];
+    for(const t of times) {
+      const weights=sampleWork(shoreKeys,t%12);
+      if(joint==='cable') values.push(...weights);
+      else {
+        const start=shorePlugPoses[0];
+        for(let axis=0;axis<3;axis++) {
+          let coordinate=start[axis];
+          weights.forEach((weight,i)=>{coordinate+=weight*(shorePlugPoses[i+1][axis]-start[axis]);});
+          values.push(coordinate);
+        }
+      }
+    }
+    return joint==='cable'
+      ? new T.NumberKeyframeTrack(node.uuid+'.morphTargetInfluences',times,values)
+      : new T.VectorKeyframeTrack(node.uuid+'.position',times,values);
+  }
   function poseWork(node,time) {
     const {work,shift,cranePhase}=node.userData,t=(time+(shift??cranePhase??0))%workDuration;
     if(shift!==undefined) {
@@ -1934,6 +2034,7 @@ window.THREE=await loadThree();
     let circuit,chargeRoutes;
     root.traverse(node=>{
       const {trafficPhase,chargeTrip,charging}=node.userData;
+      if(node.userData.shoreJoint) tracks.push(shoreTrack(T,node,times));
       if(node!==root && (trafficPhase!==undefined || chargeTrip)) {
         if(chargeTrip) chargeRoutes??=chargingRoutes(T);else circuit??=trafficCircuit(T);
         const positions=[],rotations=[],axis=new T.Vector3(0,1,0),q=new T.Quaternion();
