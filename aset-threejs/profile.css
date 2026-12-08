@@ -48,6 +48,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .scroll-hint { right: var(--edge); padding: 7px 10px; pointer-events: none; }
 .back-to-top { right: var(--edge); display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; background: var(--navy); color: white; font-weight: 700; text-decoration: none; }
 .back-to-top:hover, .back-to-top:focus-visible { background: var(--blue); }
+@media (max-width: 420px) {
+  .scroll-hint, .back-to-top { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
+}
 .tour-enabled body { min-height: calc(100dvh + var(--tour-distance)); }
 .profile-panel { position: absolute; right: var(--edge); top: clamp(68px, 7.3vh, 84px); width: clamp(315px, 24vw, 392px); max-height: min(65dvh, calc(100% - 88px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 8px; box-shadow: 0 3px 18px #133c5118; }
 .pane { display: none; padding: clamp(15px, 1.05vw, 20px); background: rgb(245 251 250 / .89); }
