@@ -166,7 +166,7 @@
       const materials=new Set();
       operations.stopAllAction();operations.uncacheRoot(model);
       scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material);}if(o.isInstancedMesh)o.dispose();if(o.shadow)o.shadow.dispose();});
-      for(const m of materials){m.map?.dispose();m.dispose();}
+      for(const m of materials){for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','clearcoatNormalMap','envMap'])m[k]?.dispose();m.dispose();}
       renderer.dispose();
       delete container.dataset.ready;
     }
