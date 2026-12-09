@@ -15,11 +15,13 @@ Beranda situs menampilkan diorama layar penuh dan profil Ardian Candra. Gunakan 
 
 Tombol **Terbang bebas** membuka kendali kamera manual. Di komputer, gunakan WASD untuk bergerak, seret atau tekan tombol panah untuk melihat, dan E/Q untuk naik atau turun. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk mengarahkan kamera. Tekan **Kembali ke tur** atau Esc untuk kembali ke bagian semula.
 
+Di bagian Tentang, **Ganti pola lampu** memindahkan pencahayaan jendela ke pola berikutnya. Delapan gedung kota memiliki tiga pola yang berganti setiap delapan detik. Dengan preferensi pengurangan gerak, pola hanya berganti saat tombol ditekan.
+
 Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. Untuk mengubah sudut kamera, sesuaikan unit acuan, ketinggian, arah, dan jarak di `viewer.js`.
 
 ## File yang bisa dipakai ulang
 
-- `model-3d/pulau-energi.glb` berisi pulau lengkap dengan klip animasi **Putaran turbin**, **Aliran energi**, dan **Operasi pelabuhan**. Klip terakhir juga tersedia di `derek.glb` dan `forklift.glb` untuk gerakan masing-masing alat.
+- `model-3d/pulau-energi.glb` berisi pulau lengkap dengan klip animasi **Pola lampu jendela**, **Putaran turbin**, **Aliran energi**, dan **Operasi pelabuhan**. Klip terakhir juga tersedia di `derek.glb` dan `forklift.glb` untuk gerakan masing-masing alat.
 - `model-3d/jaringan-energi.glb` berisi jaringan pipa dan animasi pulsa secara terpisah.
 - `model-3d/stasiun-pengisian.glb` berisi tiga kanopi, enam pengisi daya, dan animasi konektor. Kendaraan tersedia sebagai aset terpisah.
 - `model-3d/ops-dermaga.glb` berisi kabinet onshore power supply (OPS), kabel fleksibel, steker, dan indikator sambungan. Soket pasangannya berada di haluan `kapal-kargo-terminal.glb`. Klip **Operasi pelabuhan** pada model pulau dan kabinet memuat dua siklus sambung-lepas, masing-masing 12 detik.

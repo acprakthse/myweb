@@ -104,6 +104,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .channels .btn, .panel-action { background: #e5eef1; color: var(--navy); border: 0; border-radius: 4px; cursor: pointer; }
 .panel-action, .channels .btn-primary { background: var(--navy); color: white; }
 .panel-action { margin-top: 14px; }
+.panel-action[hidden] { display: none; }
 .plant-name { display: block; margin-bottom: 7px; font-size: 11px; font-weight: 700; letter-spacing: .065em; text-transform: uppercase; color: #28596c; }
 .thesis-metrics { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #b7cad2; padding-top: 10px; gap: 14px; margin: 13px 0 0; }
 .thesis-metrics dt { font-weight: 700; font-size: 20px; color: var(--blue); }

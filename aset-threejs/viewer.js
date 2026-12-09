@@ -2,7 +2,7 @@
 (() => {
   // Each view follows an installed unit. Distance and direction are in island world units.
   const stops = {
-    about:      {anchor:'Menara perkantoran 02', lift:2.0, direction:[7,5,13], distance:15},
+    about:      {anchor:'Menara perkantoran 02', lift:2.4, direction:[7,5,13], distance:15},
     experience: {anchor:'Kontainer baterai BESS 03', lift:.65, direction:[5,8,12], distance:14},
     projects:   {anchor:'Meja panel surya 08', lift:.55, direction:[4,10,12], distance:20},
     thesis:     {anchor:'Derek pelabuhan 02', lift:2.0, direction:[-13.5,8.8,1.7], distance:16},
@@ -25,6 +25,17 @@
     model.updateMatrixWorld(true);
     const operations=new T.AnimationMixer(model);
     operations.clipAction(ArdianAssets.createOperationsClip(T,model)).play();
+    const lightClip=ArdianAssets.createWindowLightClip(T,model);
+    const lights=new T.AnimationMixer(model);
+    lights.clipAction(lightClip).play();
+    const lightButton=container.querySelector('[data-window-pattern]');
+    let lightTime=0;
+    function nextLightPattern() {
+      const step=ArdianAssets.windowPatternSeconds;
+      lightTime=((Math.floor(lightTime/step)+1)*step)%lightClip.duration;
+      request();
+    }
+    lightButton?.addEventListener('click',nextLightPattern);
     model.traverse(o=>{if(o.userData.motion==='rotor') rotors.push(o);});
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFShadowMap;
@@ -119,8 +130,10 @@
         const scrolled=T.MathUtils.clamp(scrollY/Math.max(1,window.innerHeight*.55),0,1);
         progress+=(scrolled-progress)*blend;
         elapsed+=dt;
+        lightTime=(lightTime+dt)%lightClip.duration;
       }
       for (const rotor of rotors) rotor.rotation.z=rotor.userData.restAngle-elapsed*.52;
+      lights.setTime(lightTime);
       operations.setTime(reduced.matches?5:elapsed);
       PulauStudio.updateClouds(scene,reduced.matches?0:elapsed);
       ArdianAssets.updateEnergyFlow(T,model,reduced.matches?10.4:elapsed);
@@ -139,6 +152,7 @@
       }
       renderer.render(scene,camera);
       if(!container.hasAttribute('data-ready')) pilot?.attach(camera);
+      if(lightButton && lightButton.hidden) lightButton.hidden=false;
       container.dataset.ready='';
       if (!reduced.matches || pilot?.moving) request();
     }
@@ -173,6 +187,9 @@
       reduced.removeEventListener('change',request);
       document.removeEventListener('visibilitychange',visibility);
       const materials=new Set();
+      lightButton?.removeEventListener('click',nextLightPattern);
+      if(lightButton) lightButton.hidden=true;
+      lights.stopAllAction();lights.uncacheRoot(model);
       operations.stopAllAction();operations.uncacheRoot(model);
       scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material);}if(o.isInstancedMesh)o.dispose();if(o.shadow)o.shadow.dispose();});
       for(const m of materials){for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','clearcoatNormalMap','envMap'])m[k]?.dispose();m.dispose();}
