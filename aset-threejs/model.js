@@ -891,13 +891,8 @@
     }
     const [rearX,rearZ]=sitePoint(610,447),rearAngle=-.13;
     for(let i=-1;i<=1;i++) container(g,rearX+i*1.11*Math.cos(rearAngle),.822,rearZ-i*1.11*Math.sin(rearAngle),rearAngle,i+1);
-    function detailedCargoVessel(parent,a,b) {
-      const T=k.THREE,ship=k.tag(k.group('',parent),'kapal-kargo');
-      const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
-      ship.position.set((a[0]+b[0])/2+dx*.035,.015,(a[1]+b[1])/2+dz*.035);
-      ship.rotation.y=Math.atan2(-dz,dx);ship.scale.setScalar(span/5.82);
-
-      const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0||1e-8)));return t*t*(3-2*t);};
+    let cargoMaterials, containerGeometries;
+    function makeCargoMaterials(T) {
       function makeDataTex(w,h,fill,srgb) {
         const data=new Uint8Array(w*h*4);fill(data,w,h);
         const tex=new T.DataTexture(data,w,h);
@@ -939,14 +934,14 @@
       envMap.mapping=T.EquirectangularReflectionMapping;
 
       // Dual Port/Starboard hull PBR baseColor, welded-plate normalMap & wet-sheen roughnessMap.
-      const hullBase=makeCanvasTex(1024,512,(ctx,w,h)=>{
+      const hullBase=terminal=>makeCanvasTex(1024,512,(ctx,w,h)=>{
         const hh=h/2;
         for(let half=0;half<2;half++) {
           const yOff=half*hh,stbd=half===1;
           const grad=ctx.createLinearGradient(0,yOff,0,yOff+hh);
-          grad.addColorStop(0,'#0b325e');grad.addColorStop(.075,'#0b325e');
+          grad.addColorStop(0,terminal?'#8b2333':'#0b325e');grad.addColorStop(.075,terminal?'#8b2333':'#0b325e');
           grad.addColorStop(.08,'#eff4f8');grad.addColorStop(.105,'#eff4f8');
-          grad.addColorStop(.11,'#0f447c');grad.addColorStop(.59,'#0d3f74');
+          grad.addColorStop(.11,terminal?'#bc3242':'#0f447c');grad.addColorStop(.59,terminal?'#aa2c39':'#0d3f74');
           grad.addColorStop(.595,'#f0f5f9');grad.addColorStop(.622,'#f0f5f9');
           grad.addColorStop(.627,'#16222e');grad.addColorStop(.675,'#16222e');
           grad.addColorStop(.68,'#9e342a');grad.addColorStop(1,'#8c2d24');
@@ -970,10 +965,10 @@
           const tx=fb=>ux(fb)*2.1;
           ctx.fillStyle='#f4f8fc';ctx.strokeStyle='#f4f8fc';ctx.lineWidth=2.4;
           const bx=tx(stbd?.245:.155);
-          ctx.font='700 22px "Segoe UI",Arial,sans-serif';ctx.fillText('MV NUSANTARA',bx,hh*.25);
-          ctx.fillStyle='#cde0f0';ctx.font='700 11px "Segoe UI",Arial,sans-serif';ctx.fillText('IMO 9842610',bx+2,hh*.25+15);
+          ctx.font='700 22px "Segoe UI",Arial,sans-serif';ctx.fillText(terminal?'MV SAMUDRA':'MV NUSANTARA',bx,hh*.25);
+          ctx.fillStyle='#cde0f0';ctx.font='700 11px "Segoe UI",Arial,sans-serif';ctx.fillText(terminal?'TERMINAL LINE':'IMO 9842610',bx+2,hh*.25+15);
           const sx=tx(stbd?.855:.80);
-          ctx.fillStyle='#f4f8fc';ctx.fillText('MV NUSANTARA',sx,hh*.25);
+          ctx.fillStyle='#f4f8fc';ctx.fillText(terminal?'MV SAMUDRA':'MV NUSANTARA',sx,hh*.25);
           ctx.fillStyle='#cde0f0';ctx.font='700 9px "Segoe UI",Arial,sans-serif';ctx.fillText('JAKARTA',sx+16,hh*.25+12);
           for(const [cx,cy,rad] of [[tx(.135),hh*.78,11],[tx(.49),hh*.53,11]]) {
             ctx.beginPath();ctx.arc(cx,cy,rad,0,tau);ctx.stroke();
@@ -1076,7 +1071,7 @@
       },false);
 
       const Phys=T.MeshPhysicalMaterial||T.MeshStandardMaterial;
-      const hullMat=new Phys({name:'Cat Lambung Kapal PBR',map:hullBase,normalMap:hullNorm,roughnessMap:hullRough,metalnessMap:hullRough,roughness:1,metalness:1,clearcoat:.62,clearcoatRoughness:.13,envMap,envMapIntensity:1.35});
+      const hullMaterial=terminal=>new Phys({name:terminal?'Cat Merah Kapal Terminal':'Cat Lambung Kapal PBR',map:hullBase(terminal),normalMap:hullNorm,roughnessMap:hullRough,metalnessMap:hullRough,roughness:1,metalness:1,clearcoat:.62,clearcoatRoughness:.13,envMap,envMapIntensity:1.35});
       const dsMat=new Phys({name:'Dek & Anjungan PBR',map:deckSuperBase,roughness:.30,metalness:.14,clearcoat:.32,clearcoatRoughness:.20,envMap,envMapIntensity:1.1});
       const contMat=new Phys({name:'Peti Kemas PBR',map:contBase,normalMap:contNorm,roughness:.30,metalness:.16,clearcoat:.38,clearcoatRoughness:.20,envMap,envMapIntensity:1.15});
       const glassMat=new Phys({name:'Kaca Anjungan Reflektif',color:'#225577',roughness:.03,metalness:.30,clearcoat:1,clearcoatRoughness:.015,ior:1.56,envMap,envMapIntensity:2.2});
@@ -1090,6 +1085,20 @@
         }
       },true);
       const emMat=new T.MeshStandardMaterial({name:'Lampu Navigasi Kapal',map:emTex,emissive:'#ffffff',emissiveMap:emTex,emissiveIntensity:1.15,roughness:.1});
+
+      return {hullMaterial,dsMat,contMat,glassMat,bronzeMat,steelMat,darkMat,emMat};
+    }
+
+    function detailedCargoVessel(parent,a,b,terminal=false) {
+      const T=k.THREE,ship=k.tag(k.group('',parent),terminal?'kapal-kargo-terminal':'kapal-kargo');
+      const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
+      ship.position.set((a[0]+b[0])/2+dx*.035,.015,(a[1]+b[1])/2+dz*.035);
+      ship.rotation.y=Math.atan2(-dz,dx);ship.scale.setScalar(span/5.82);
+
+      const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0||1e-8)));return t*t*(3-2*t);};
+      cargoMaterials ??= makeCargoMaterials(T);
+      const {dsMat,contMat,glassMat,bronzeMat,steelMat,darkMat,emMat}=cargoMaterials;
+      const hullMat=cargoMaterials.hullMaterial(terminal);
 
       function builder() {
         const pos=[],norm=[],uv=[],idx=[];
@@ -1342,15 +1351,36 @@
         addRail([[1.20,side*.642],[2.05,side*.595],[2.65,side*.445]]);
       }
       addRail([[2.65,-.445],[2.65,.445]]);
-      for(const bx of [-1.68,-.59,.50]) {
-        bDs.box(bx,.625,0,1.01,.028,1.03,UV_HATCH,{skipBottom:true});
-        for(const s of [-1,1]) bDs.box(bx,.643,s*.265,1.03,.012,.505,UV_HATCH,{skipBottom:true});
+      // Lengthen the straight midbody for seven working bays. Keep the bow fittings,
+      // shaft and propeller at their original length and the crane landing plane at .612.
+      if(terminal) {
+        const forward=-1.85,aft=1.12,extra=4.12,beamScale=.78/.69;
+        for(const part of [bHull,bDs,bBronze,bSteel,bDark]) {
+          for(let i=0;i<part.pos.length;i+=3) {
+            const x=part.pos[i], fraction=T.MathUtils.clamp((x-forward)/(aft-forward),0,1);
+            part.pos[i]+=extra*fraction-2.12;
+            part.pos[i+2]*=beamScale;
+            const sx=x>forward && x<aft?1+extra/(aft-forward):1;
+            const nx=part.norm[i]/sx,ny=part.norm[i+1],nz=part.norm[i+2]/beamScale;
+            const length=Math.hypot(nx,ny,nz)||1;
+            part.norm[i]=nx/length;part.norm[i+1]=ny/length;part.norm[i+2]=nz/length;
+          }
+        }
+        for(let i=1;i<bDs.pos.length;i+=3) bDs.pos[i]-=.037;
+        shipPowerInlet(k,ship);
       }
-      for(const lx of [-2.225,-1.135,-.045,1.045]) {
+      const bayCenters=terminal?Array.from({length:7},(_,bay)=>-3.89+bay*1.10):[-1.68,-.59,.50];
+      const hatchOffset=terminal?-.037:0;
+      for(const bx of bayCenters) {
+        bDs.box(bx,.625+hatchOffset,0,1.01,.028,1.03,UV_HATCH,{skipBottom:true});
+        for(const s of [-1,1]) bDs.box(bx,.643+hatchOffset,s*.265,1.03,.012,.505,UV_HATCH,{skipBottom:true});
+      }
+      const lashStations=terminal?[bayCenters[0]-.55,...bayCenters.map(x=>x+.55)]:[-2.225,-1.135,-.045,1.045];
+      for(const lx of lashStations) {
         for(const lz of [-.54,-.18,.18,.54]) bDs.box(lx,.739,lz,.026,.25,.026,UV_WALL);
         bDs.box(lx,.864,0,.056,.016,1.12,UV_HATCH);
         bSteel.cyl([lx-.024,.924,-.55],[lx-.024,.924,.55],.0038,.0038,5);
-        if(lx>-2.20) for(const s of [-1,1]) {
+        if(lx!==lashStations[0]) for(const s of [-1,1]) {
           bSteel.cyl([lx,.854,s*.27],[lx-.045,.652,s*.50],.0032,.0032,5);
           bSteel.cyl([lx,.854,s*.27],[lx-.045,.652,s*.04],.0032,.0032,5);
         }
@@ -1362,7 +1392,7 @@
       bDark.mesh(ship,darkMat,'Mesin dek mesh');
 
       // 3. Detailed Corrugated PBR Shipping Containers (6 base tagged peti-kemas + 4 stepped upper tier)
-      const contGeos=[0,1,2,3].map(v=>{
+      containerGeometries ??= [0,1,2,3].map(v=>{
         const bc=builder(),bs=builder(),bd=builder();
         const qu0=(v%2)?.5:0,qv0=v>=2?.5:0;
         const uvQ=[qu0+.015,qv0+.080,qu0+.485,qv0+.485],uvRoof=[qu0+.015,qv0+.012,qu0+.485,qv0+.065],uvS=[qu0+.02,qv0+.015,qu0+.07,qv0+.06];
@@ -1412,21 +1442,30 @@
         const mk=(b,m)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.norm,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);return [g,m];};
         return [mk(bc,contMat),mk(bs,steelMat),mk(bd,darkMat)];
       });
-      const contSlots=[
+      const contSlots=terminal?[]:[
         [-1.68,.648,-.27,0,true],[-1.68,.648,.27,2,true],[-.59,.648,-.27,3,true],
         [-.59,.648,.27,0,true],[.50,.648,-.27,1,true],[.50,.648,.27,2,true],
         [-.59,1.108,-.27,1,false],[-.59,1.108,.27,3,false],[.50,1.108,-.27,0,false],[.50,1.108,.27,1,false]
       ];
+      if(terminal) {
+        bayCenters.forEach((x,bay)=>{
+          for(const side of [-1,1]) {
+            const craneBay=bay%2===1 && side>0;
+            const tiers=craneBay?1:(side<0 && (bay===2 || bay===4)?3:2);
+            for(let tier=0;tier<tiers;tier++) contSlots.push([x,.612+tier*cargoHeight,side*.28,1,true]);
+          }
+        });
+      }
       contSlots.forEach(([cx,cy,cz,v,tagged],idxSlot)=>{
         const cg=tagged?k.tag(k.group('',ship),'peti-kemas'):k.group('Peti kemas atas 0'+(idxSlot-5),ship);
         cg.userData.assetType='peti-kemas';cg.position.set(cx,cy,cz);
-        for(const [geo,mat] of contGeos[v]) {
+        for(const [geo,mat] of containerGeometries[v]) {
           const m=new T.Mesh(geo,mat);m.name=cg.name+' mesh';m.castShadow=m.receiveShadow=true;m.userData.pbr=true;cg.add(m);
         }
       });
 
       // 4. Multi-Deck Superstructure, Bridge Wings, Reflective Wheelhouse, SOLAS Lifeboats, Funnel & Radar Mast
-      const bridge=k.group('Anjungan',ship);bridge.position.set(1.72,0,0);
+      const bridge=k.group('Anjungan',ship);bridge.position.set(terminal?3.72:1.72,terminal?-.037:0,0);
       const aDs=builder(),aGl=builder(),aSt=builder(),aDk=builder(),aEm=builder();
       const y0=.638,h1=.302,y2=y0+h1+.020,h2=.26,y3=y2+h2+.020,h3=.23,yBr=y3+h3,yb=yBr+.028,hb=.245,yRoof=yb+hb;
       const win=(cx,cy,cz,w,h,face)=>{
@@ -1531,70 +1570,39 @@
       aEm.mesh(bridge,emMat,'Lampu navigasi mesh');
       return ship;
     }
-    function vessel(type,a,b,small,working=false) {
-      const ship=k.tag(k.group('',g),type);
+    function feederVessel(a,b) {
+      const ship=k.tag(k.group('',g),'kapal-feeder');
       const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
       ship.position.set((a[0]+b[0])/2+dx*.035,.015,(a[1]+b[1])/2+dz*.035);
       ship.rotation.y=Math.atan2(-dz,dx);ship.scale.setScalar(span/5.82);
-      const outline=working?
-        [[-5.30,0],[-5.04,-.38],[-4.38,-.78],[3.92,-.78],[4.65,-.58],[4.72,.48],[4.32,.71],[3.92,.78],[-4.38,.78],[-5.04,.38]]:
-        [[-3.12,0],[-2.42,-.68],[1.99,-.68],[2.66,-.41],[2.70,.41],[1.99,.68],[-2.42,.68]];
+      const outline=[[-3.12,0],[-2.42,-.68],[1.99,-.68],[2.66,-.41],[2.70,.41],[1.99,.68],[-2.42,.68]];
       const hull=[];
       for(let i=0;i<outline.length;i++) {
         const [x,z]=outline[i],[u,v]=outline[(i+1)%outline.length];
-        const sheer=lx=>.61+(working?Math.max(0,-lx-4.38)*.18:0);
-        const a=[x,sheer(x),z],b=[u,sheer(u),v],c=[x*.97,.23,z*.85],d=[u*.97,.23,v*.85],
+        const a=[x,.61,z],b=[u,.61,v],c=[x*.97,.23,z*.85],d=[u*.97,.23,v*.85],
           e=[x*.91,.015,z*.66],f=[u*.91,.015,v*.66];
-        const topside=working?'#bd3035':P.navy,bottom=working?'#762e38':P.coral;
-        hull.push([a,b,c,topside],[c,b,d,topside],[c,d,e,bottom],[e,d,f,bottom],[[0,.61,0],b,a,working?'#dddcd7':'#a6a69c']);
-        if(working) k.beam(ship,'#f2f1eb',a,b,.026,6);
+        const topside=P.navy,bottom=P.coral;
+        hull.push([a,b,c,topside],[c,b,d,topside],[c,d,e,bottom],[e,d,f,bottom],[[0,.61,0],b,a,'#a6a69c']);
       }
       k.faces(ship,hull);
-      if(working) {
-        shipPowerInlet(k,ship);
-        for(let bay=0;bay<7;bay++) for(const side of [-1,1]) {
-          const x=-3.89+bay*1.10,z=side*.28;
-          const handling=side>0 && bay%2===1;
-          const tiers=handling?1:bay===0 || bay===6?2:2+(side<0 && bay%2===0?1:0);
-          for(let tier=0;tier<tiers;tier++) container(ship,x,.612+tier*cargoHeight,z,0,bay+tier+(side+1));
-        }
-        for(const side of [-1,1]) {
-          k.beam(ship,'#f9f7ef',[-4.41,.81,side*.72],[3.71,.81,side*.72],.015);
-          for(let i=0;i<15;i++) k.cyl(ship,'#e0e2de',-4.41+i*.58,.715,side*.72,.015,.015,.20,5);
-          k.cyl(ship,'#505d61',-4.69,.685,side*.21,.067,.072,.14,9);
-          k.cyl(ship,'#505d61',4.37,.69,side*.35,.067,.072,.14,9);
-        }
-      } else {
-        for(let i=0;i<(small?4:6);i++) container(ship,-1.68+Math.floor(i/2)*1.09,.612,i%2?.27:-.27,0,i);
-      }
-      const aft=working?3.63:1.72,bridge=k.group('Anjungan',ship);
-      bridge.position.set(aft,0,0);
+      for(let i=0;i<4;i++) container(ship,-1.68+Math.floor(i/2)*1.09,.612,i%2?.27:-.27,0,i);
+      const bridge=k.group('Anjungan',ship);
+      bridge.position.set(1.72,0,0);
       k.box(bridge,P.white,0,1.02,0,.88,.80,1.01);
-      if(working) {
-        k.box(bridge,P.white,.07,1.44,0,.78,.44,1.01);
-        for(const side of [-1,1]) {
-          for(const x of [-.24,0,.24]) k.box(bridge,'#475868',x,1.04,side*.511,.125,.12,.016);
-          k.box(bridge,'#c6ccd0',0,1.35,side*.54,.95,.06,.14);
-        }
-      }
-      const roof=working?1.85:1.49;
+      const roof=1.49;
       k.box(bridge,'#384f60',0,roof-.15,0,1.00,.24,1.14);
       for(const side of [-1,1]) for(const x of [-.32,0,.32]) k.box(bridge,P.white,x,roof-.15,side*.574,.026,.23,.018);
       k.box(bridge,P.white,0,roof,0,1.07,.085,1.19);
       k.cyl(bridge,P.slate,.51,1.28,0,.14,.13,.85);
       k.beam(bridge,P.slate,[.01,roof,0],[.01,roof+.47,0],.032);
-      if(working) {
-        k.gem(bridge,P.white,-.22,roof+.15,.32,.078,.078,.078,1);
-        k.box(bridge,P.slate,.01,roof+.36,0,.06,.047,.38);
-      }
     }
     detailedCargoVessel(g,berth(7.60,channelWidth-.72),berth(1.00,channelWidth-.72));
     const inner=quayFrame(basin[1],basin[2]);
-    vessel('kapal-feeder',inner.point(inner.length*.85,-.69),inner.point(inner.length*.23,-.69),true);
+    feederVessel(inner.point(inner.length*.85,-.69),inner.point(inner.length*.23,-.69));
     // The three transverse trolleys line up with the upper tiers of alternate ship bays.
     const shipStation=craneStation+.59*workingShipScale/siteScale,span=5.82*workingShipScale;
-    vessel('kapal-kargo-terminal',seaBerth.point(shipStation-.535*span,shipOffset),
-      seaBerth.point(shipStation+.465*span,shipOffset),false,true);
+    detailedCargoVessel(g,seaBerth.point(shipStation-.535*span,shipOffset),
+      seaBerth.point(shipStation+.465*span,shipOffset),true);
     shorePowerStation(k,g,shipStation);
 
     const craneSpacing=2.20*workingShipScale/siteScale;

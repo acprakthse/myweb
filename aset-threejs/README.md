@@ -13,6 +13,8 @@ Beranda situs menampilkan diorama layar penuh dan profil Ardian Candra. Gunakan 
 | Simply Tech | Turbin angin di bukit |
 | Contact | Stasiun pengisian di tepi kolam pelabuhan |
 
+Tombol **Terbang bebas** membuka kendali kamera manual. Di komputer, gunakan WASD untuk bergerak, seret atau tekan tombol panah untuk melihat, dan E/Q untuk naik atau turun. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk mengarahkan kamera. Tekan **Kembali ke tur** atau Esc untuk kembali ke bagian semula.
+
 Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. Untuk mengubah sudut kamera, sesuaikan unit acuan, ketinggian, arah, dan jarak di `viewer.js`.
 
 ## File yang bisa dipakai ulang
@@ -22,7 +24,7 @@ Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. 
 - `model-3d/stasiun-pengisian.glb` berisi tiga kanopi, enam pengisi daya, dan animasi konektor. Kendaraan tersedia sebagai aset terpisah.
 - `model-3d/ops-dermaga.glb` berisi kabinet onshore power supply (OPS), kabel fleksibel, steker, dan indikator sambungan. Soket pasangannya berada di haluan `kapal-kargo-terminal.glb`. Klip **Operasi pelabuhan** pada model pulau dan kabinet memuat dua siklus sambung-lepas, masing-masing 12 detik.
 - A-CAES memakai `kompresor-acaes.glb`, tangki udara `tangki-bola.glb`, tangki penyimpan panas `tangki-tes.glb`, dan `ekspander-acaes.glb`. Di terminal sebelahnya, `tangki-hidrogen.glb` memasok `generator-fuel-cell.glb`. Dua unit turbin gas berada di belakang kedua area penyimpanan.
-- `model-3d/kapal-kargo-terminal.glb` berisi kapal merah dengan susunan peti kemas putih. `model-3d/menara-kota.glb` berisi menara utama dengan fasad kaca hangat, aksen merah, dan antena atap.
+- `model-3d/kapal-kargo-terminal.glb` berisi kapal berlambung merah dengan tekstur pelat baja, anjungan berkaca, baling-baling perunggu, dan 27 peti kemas putih pada tujuh bay. `model-3d/menara-kota.glb` berisi menara utama dengan fasad kaca hangat, aksen merah, dan antena atap.
 - `model-3d/peralatan.zip` memuat satu GLB per jenis di tingkat teratas dan satu GLB per unit terpasang di dalam `unit/`. Matriks dunia dalam `penempatan.json` memakai urutan kolom glTF. Unit dengan induk, seperti peti kemas di kapal, juga tercakup dalam model induknya.
 - `film.html`, `storyboard.html`, dan `pulau-energi.mp4` memuat film interaktif, empat bingkai cerita, dan video Full HD berdurasi 10 detik.
 - `operasi-pelabuhan.mp4` menampilkan satu siklus 24 detik dengan tampilan dekat pengisian EV dan forklift, bongkar muat kapal, dan lalu lintas kota.

@@ -127,3 +127,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .profile-panel { top: 65px; max-height: calc(100% - 75px); }
 }
 @media (prefers-reduced-motion: reduce) { body { min-height: 100vh; } }
+
+.flight-toggle { min-height: 34px; padding: 4px 10px; border: 0; border-radius: 4px; background: var(--navy); color: white; font-weight: 700; cursor: pointer; }
+.free-flight { overflow: hidden; }
+.free-flight .world canvas { pointer-events: auto; touch-action: none; cursor: grab; }
+.free-flight .world canvas:active { cursor: grabbing; }
+.free-flight .profile-panel, .free-flight .mast, .free-flight .scroll-hint, .free-flight .skip-link,
+.free-flight .site-tools > :not(.flight-toggle) { display: none; }
+.flight-help { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: calc(var(--edge) + 130px); right: var(--edge); width: fit-content; margin: 0; padding: 8px 12px; border-radius: 6px; background: #f7fcfc; font-size: 13px; line-height: 1.4; pointer-events: none; }
+.flight-touch { display: none; }
+@media (any-pointer: coarse) {
+  .flight-help .flight-touch { display: block; }
+  .flight-keys { display: none; }
+}
+@media (max-width: 650px) {
+  .flight-help { left: var(--edge); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
+  .scroll-hint, .back-to-top { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
+}

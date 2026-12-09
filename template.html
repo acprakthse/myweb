@@ -9,11 +9,11 @@
     <link rel="icon" type="image/svg+xml" href="ruang-belajar/logo-ruang-belajar.svg">
     <link rel="alternate" hreflang="en" href="?lang=en">
     <link rel="alternate" hreflang="id" href="?lang=id">
-    <link rel="stylesheet" href="aset-threejs/profile.css?v=cfd21a52d5">
+    <link rel="stylesheet" href="aset-threejs/profile.css?v=f7ef6df9bc">
     <script defer src="simply-tech/vendor/three-orbit-r187.js"></script>
-    <script defer src="aset-threejs/model.js?v=3ec7a24203"></script>
+    <script defer src="aset-threejs/model.js?v=a9a08d476f"></script>
     <script defer src="aset-threejs/studio.js"></script>
-    <script defer src="aset-threejs/viewer.js?v=a0efd4efa5"></script>
+    <script defer src="aset-threejs/free-flight.js?v=e2b7e37390"></script><script defer src="aset-threejs/viewer.js?v=1e483fb3d4"></script>
     <script defer src="aset-threejs/profile.js?v=e7326e6398"></script>
     <meta name="robots" content="noindex">
   </head>
@@ -34,7 +34,8 @@
       </nav>
     </header>
     <nav class="site-tools" data-profile-ui aria-label="Language and site version" data-label-id="Bahasa dan versi situs">
-      <a class="classic-link" href="versi-lama.html" data-text-id="Versi lama">Classic site</a>
+      <button type="button" class="flight-toggle" data-flight-toggle aria-pressed="false" hidden data-text-id="Terbang bebas">Free fly</button>
+    <a class="classic-link" href="versi-lama.html" data-text-id="Versi lama">Classic site</a>
       <a class="template-link" href="./index.html" data-href-id="./id.html" data-text-id="Profil">Profile</a>
       <span class="language-links" role="group" aria-label="Language" data-label-id="Bahasa">
         <a href="?lang=en" data-language="en" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a>
@@ -50,7 +51,8 @@
         </picture>
         <canvas></canvas>
       </div>
-      <article class="profile-panel" aria-label="Profile" data-profile-ui data-label-id="Profil">
+      <p class="flight-help" id="flight-help" role="status" hidden><span class="flight-keys" data-text-id="WASD untuk bergerak · Seret atau gunakan tombol panah untuk melihat · E / Q untuk naik atau turun · Esc untuk keluar">WASD to move · Drag or use arrow keys to look · E / Q to climb or descend · Esc to exit</span><span class="flight-touch" data-text-id="Geser sisi kiri untuk bergerak dan sisi kanan untuk melihat. Arahkan ke atas lalu maju untuk naik.">Drag on the left to move and on the right to look. Look up and move forward to climb.</span></p>
+    <article class="profile-panel" aria-label="Profile" data-profile-ui data-label-id="Profil">
         <section class="pane" id="opening" aria-label="Introduction" data-label-id="Pengantar">
           <p class="hero-kicker reveal"> <span class="pulse-dot" aria-hidden="true"></span> Lorem ipsum dolor sit amet · Consectetur adipiscing elit</p>
           <h1 tabindex="-1" class="reveal reveal-delay-1">Lorem ipsum dolor<br>sit amet <em>consectetur.</em></h1>

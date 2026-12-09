@@ -45,6 +45,9 @@
 
     let width=0,height=0,progress=0,elapsed=0,frame=0,previous=0,visible=true,disposed=false;
     let active='opening', flight=null;
+    const toggle=container.ownerDocument.querySelector('[data-flight-toggle]');
+    const help=container.querySelector('.flight-help');
+    const pilot=toggle && help && islandFreeFlight(T,canvas,toggle,help,request,()=>setView(active,true));
     function frameDestination() {
       const aspect=width/height, portrait=!!panel && width<=900 && height>width;
       const stop=stops[active], anchor=stop && model.getObjectByName(stop.anchor);
@@ -89,7 +92,8 @@
       if (!width||!height) return;
       renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
       renderer.setSize(width,height,false);
-      setView(active,true);
+      if(pilot?.active) request();
+      else setView(active,true);
     }
     function request() {
       if (!disposed && visible && !document.hidden && !frame) frame=requestAnimationFrame(draw);
@@ -120,28 +124,32 @@
       operations.setTime(reduced.matches?5:elapsed);
       PulauStudio.updateClouds(scene,reduced.matches?0:elapsed);
       ArdianAssets.updateEnergyFlow(T,model,reduced.matches?10.4:elapsed);
-      camera.fov=live.fov;
-      camera.setViewOffset(width,height,(.5-live.center.x)*width,(.5-live.center.y)*height,width,height);
-      camera.position.copy(live.eye);
-      camera.position.x+=offset.x*.54+progress*.48;
-      camera.position.y+=offset.y*.19+progress*.25;
-      camera.position.z-=progress*.39;
-      aim.copy(live.target);
-      aim.x+=offset.x*.14;
-      aim.y+=offset.y*.065+progress*.12;
-      camera.lookAt(aim);
+      if(pilot?.active) pilot.step(dt);
+      else {
+        camera.fov=live.fov;
+        camera.setViewOffset(width,height,(.5-live.center.x)*width,(.5-live.center.y)*height,width,height);
+        camera.position.copy(live.eye);
+        camera.position.x+=offset.x*.54+progress*.48;
+        camera.position.y+=offset.y*.19+progress*.25;
+        camera.position.z-=progress*.39;
+        aim.copy(live.target);
+        aim.x+=offset.x*.14;
+        aim.y+=offset.y*.065+progress*.12;
+        camera.lookAt(aim);
+      }
       renderer.render(scene,camera);
+      if(!container.hasAttribute('data-ready')) pilot?.attach(camera);
       container.dataset.ready='';
-      if (!reduced.matches) request();
+      if (!reduced.matches || pilot?.moving) request();
     }
     function pointer(e) {
-      if (e.pointerType==='touch'||reduced.matches) return;
+      if (pilot?.active||e.pointerType==='touch'||reduced.matches) return;
       const box=surface.getBoundingClientRect();
       cursor.set(T.MathUtils.clamp((e.clientX-box.left)/width*2-1,-1,1),T.MathUtils.clamp(1-(e.clientY-box.top)/height*2,-1,1));
     }
     function center(){cursor.set(0,0);}
     function visibility(){previous=0;if(document.hidden){cancelAnimationFrame(frame);frame=0;}else request();}
-    function select(event){setView(event.detail.id,event.detail.instant);}
+    function select(event){pilot?.exit();setView(event.detail.id,event.detail.instant);}
     const resize=new ResizeObserver(measure);
     resize.observe(surface);
     const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;previous=0;if(visible) request();});
@@ -155,6 +163,7 @@
 
     function destroy() {
       disposed=true;
+      pilot?.destroy();
       cancelAnimationFrame(frame);
       resize.disconnect();
       intersection.disconnect();
