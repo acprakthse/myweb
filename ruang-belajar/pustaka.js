@@ -9,8 +9,9 @@
   const term = () => (search ? search.value : params.get('q') || '').trim().slice(0,100);
   const matches = (item, key) => item[level] && (key === 'semua' || item.bidang === key);
   const normalize = value => value.toLocaleLowerCase('id');
+  const titleFor = item => item[level].judul || item.judul;
   const result = key => daftarMateri.filter(item => matches(item, key) &&
-    normalize([item.judul, bidang[item.bidang], item[level].ringkasan].join(' ')).includes(normalize(term())));
+    normalize([item.judul, titleFor(item), bidang[item.bidang], item[level].ringkasan].join(' ')).includes(normalize(term())));
 
   function url(key, target, topic, query = '') {
     const values = new URLSearchParams({jenjang:target, bidang:key});
@@ -59,7 +60,7 @@
         image.src = item.gambar;
         if (cards.childElementCount < 3) image.loading = 'eager';
         card.querySelector('.subject').textContent = bidang[item.bidang];
-        card.querySelector('h3').textContent = item.judul;
+        card.querySelector('h3').textContent = titleFor(item);
         card.querySelector('p').textContent = item[level].ringkasan;
         cards.append(card);
       }
@@ -89,22 +90,22 @@
     const key = params.get('bidang') === 'semua' ? 'semua' : item.bidang;
     const content = item[level];
     levels(key,item);
-    document.title = item.judul + ' · ' + jenjang[level] + ' · Ruang Belajar';
+    document.title = titleFor(item) + ' · ' + jenjang[level] + ' · Ruang Belajar';
     document.body.dataset.subject = item.bidang;
     get('category').href = url(item.bidang, level);
     get('category').textContent = bidang[item.bidang];
-    get('topic').textContent = item.judul;
+    get('topic').textContent = titleFor(item);
     get('intro').textContent = content.ringkasan;
     get('figure').src = item.gambar;
     get('figure').alt = item.alt;
-    get('explanation').textContent = item.pengantar;
+    get('explanation').textContent = content.pengantar;
     get('example').textContent = content.contoh;
     get('list').href = get('back').href = url(key,level,null,term());
     const topics = result(key);
     if (topics.length > 1) {
       const next = topics[(topics.indexOf(item)+1) % topics.length];
       get('next').href = url(key,level,next.id,term());
-      get('next').textContent = next.judul + ' →';
+      get('next').textContent = titleFor(next) + ' →';
     } else get('next').hidden = true;
     document.querySelector('.detail').hidden = false;
     document.querySelector('article').hidden = false;
@@ -115,6 +116,8 @@
   function exercise(content) {
     get('quiz-heading').textContent = content.soal;
     const answers = get('answers');
+    const solution = get('solution');
+    get('reason').textContent = content.pembahasan;
     content.pilihan.forEach((answer,index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -124,8 +127,9 @@
         const ok = index === content.benar;
         for (const choice of answers.children) choice.setAttribute('aria-pressed', String(choice === button));
         answers.dataset.correct = String(ok);
-        get('feedback').textContent = ok ? 'Benar! ' + answer + ' adalah jawaban yang tepat.' :
-          'Belum tepat. Baca kembali contohnya, lalu coba lagi.';
+        get('feedback').textContent = ok ? 'Benar!' : 'Belum tepat. Coba lagi atau lihat pembahasan.';
+        solution.hidden = !content.pembahasan;
+        solution.open = ok;
       });
       answers.append(button);
     });
@@ -139,7 +143,7 @@
     launch.hidden = !item.simulasi;
     if (!item.simulasi) return;
     launch.querySelector('span').textContent = item.aksi;
-    get('activity').textContent = item.judul + ' · ' + jenjang[level];
+    get('activity').textContent = titleFor(item) + ' · ' + jenjang[level];
     launch.addEventListener('click', () => {
       const frame = document.createElement('iframe');
       const src = new URL(item.simulasi, location.href);
