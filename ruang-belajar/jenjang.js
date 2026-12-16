@@ -1,4 +1,7 @@
 'use strict';
+if (window.self !== window.top && new URLSearchParams(location.search).get('semat') === '1') {
+  document.documentElement.classList.add('semat');
+}
 const studyLevels = ['sd', 'smp', 'sma', 'kuliah'];
 const requestedLevel = new URLSearchParams(location.search).get('jenjang');
 const entryLevel = studyLevels.includes(requestedLevel) ? requestedLevel : 'sd';

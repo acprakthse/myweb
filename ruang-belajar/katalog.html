@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b6dfed">
+  <meta name="description" content="Materi gratis dari SD hingga kuliah. Baca penjelasan, coba latihan, dan jelajahi simulasi tanpa membuat akun.">
+  <title>Materi gratis · Ruang Belajar</title>
+  <link rel="icon" href="./logo-ruang-belajar.svg">
+  <link rel="stylesheet" href="./pustaka.css">
+  <script defer src="./daftar-materi.js"></script>
+  <script defer src="./pustaka.js"></script>
+</head>
+<body>
+  <header class="sky">
+    <nav class="shell bar" aria-label="Navigasi Ruang Belajar">
+      <a class="brand" id="map" href="./"><img src="./logo-ruang-belajar.svg" width="33" height="35" alt=""><span>Ruang Belajar<small>Bumi Kecil</small></span></a>
+      <a class="back" id="back" href="./"><span aria-hidden="true">←</span> Peta Bumi Kecil</a>
+    </nav>
+    <div class="shell hero">
+      <div class="headline">
+        <h1>Materi gratis<span>.</span></h1>
+        <p>Pilih jenjang dan bidang, lalu jelajahi materi dan latihan tanpa perlu membuat akun.</p>
+        <nav class="levels" aria-label="Jenjang pendidikan"></nav>
+      </div>
+      <div class="school" aria-hidden="true"><i></i><i></i><img id="campus" width="1040" height="520" alt=""></div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="filters">
+      <nav id="subjects" aria-label="Bidang pelajaran"></nav>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="query" aria-label="Cari materi" placeholder="Cari materi…" maxlength="100">
+      </label>
+    </div>
+    <div class="results">
+      <h2 id="title">Semua bidang</h2>
+      <span id="count" role="status"></span>
+    </div>
+    <div id="catalog"></div>
+    <p id="empty" hidden>Materi tidak ditemukan. <button type="button" id="clear">Tampilkan semua materi</button></p>
+    <noscript>Aktifkan JavaScript untuk membuka katalog. Materi gratis juga tersedia di <a href="./biologi/">Biologi</a>, <a href="./kimia/">Kimia</a>, dan <a href="./matematika/">Matematika</a>.</noscript>
+  </main>
+  <template id="card">
+    <a class="card">
+      <div class="art"><img alt="" loading="lazy" width="660" height="440"></div>
+      <div class="copy">
+        <div class="subject"></div>
+        <h3></h3>
+        <p></p>
+        <span class="open">Buka materi <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  </template>
+</body>
+</html>

@@ -62,7 +62,8 @@ function positionLessons(pin) {
   const left = side ? (right ? rightEdge + gap : leftEdge - gap - width) : x - width / 2;
   const top = side ? y - height / 2 : (h - y >= height + 24 ? y + 20 : y - height - 20);
   lessons.style.left = Math.max(8, Math.min(left, w - width - 8)) + 'px';
-  lessons.style.top = Math.max(8, Math.min(top, h - height - 8)) + 'px';
+  const headerBottom = document.querySelector('.top').getBoundingClientRect().bottom + 8;
+  lessons.style.top = Math.max(8, Math.min(Math.max(headerBottom, top), h - height - 8)) + 'px';
   lines.toggleAttribute('hidden', !anchor);
   if (!anchor) return;
   const origin = side ? (right ? rightEdge : leftEdge) : x;
@@ -117,10 +118,10 @@ function showDestination(place) {
   document.getElementById('lesson-heading').textContent = 'Mata pelajaran ' + levelNames[level];
   lessonButton.textContent = 'Lihat materi ' + levelNames[level];
   energyLink.hidden = place.id !== 'energy';
-  for (const link of lessons.querySelectorAll('[data-lesson]')) {
-    link.href = link.dataset.lesson + '?jenjang=' + level;
-  }
-  tourLink.href = './turbin.html?jenjang=' + level;
+  const catalog = './katalog.html?jenjang=' + level;
+  document.getElementById('catalog-link').href = catalog;
+  for (const link of subjectLinks) link.href = catalog + '&bidang=' + link.dataset.bidang;
+  energyLink.href = tourLink.href = catalog + '&bidang=energi';
 }
 
 worldMenu.open = !compact.matches;

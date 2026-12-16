@@ -139,3 +139,7 @@ h1, .building h2, .explanation h2 { font-family: var(--serif); font-weight: 500;
   .building h2 { font-size: 1.65rem; }
   .building-copy p { font-size: .86rem; }
 }
+
+/* The parent lesson already shows the topic and selected level. */
+.semat .mast, .semat .study-header, .semat .lesson-heading { display: none; }
+.semat .lesson { padding: clamp(12px, 2vw, 24px); }
