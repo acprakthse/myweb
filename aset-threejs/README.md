@@ -15,11 +15,13 @@ Beranda situs menampilkan diorama layar penuh dan profil Ardian Candra. Gunakan 
 
 Tombol **Terbang bebas** membuka kendali kamera manual. Di komputer, gunakan WASD untuk bergerak, seret atau tekan tombol panah untuk melihat, dan E/Q untuk naik atau turun. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk mengarahkan kamera. Tekan **Kembali ke tur** atau Esc untuk kembali ke bagian semula.
 
-Di bagian Tentang, **Ganti pola lampu** memindahkan pencahayaan jendela ke pola berikutnya. Delapan gedung kota memiliki tiga pola yang berganti setiap delapan detik. Dengan preferensi pengurangan gerak, pola hanya berganti saat tombol ditekan.
+Pada tur web, lampu di delapan gedung berubah per ruang. Kaca tetap di tempatnya saat intensitas cahaya berubah. Tombol **Ubah lampu gedung** di bagian Tentang mengubah sebagian lampu dengan jeda acak. Dengan preferensi pengurangan gerak, perubahan hanya terjadi saat tombol ditekan dan langsung terlihat.
 
 Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. Untuk mengubah sudut kamera, sesuaikan unit acuan, ketinggian, arah, dan jarak di `viewer.js`.
 
 ## File yang bisa dipakai ulang
+
+Tur dan film interaktif memakai `model.js`. File unduhan GLB, ZIP, dan MP4 merupakan ekspor sebelumnya dengan warna dan animasi lama.
 
 - `model-3d/pulau-energi.glb` berisi pulau lengkap dengan klip animasi **Pola lampu jendela**, **Putaran turbin**, **Aliran energi**, dan **Operasi pelabuhan**. Klip terakhir juga tersedia di `derek.glb` dan `forklift.glb` untuk gerakan masing-masing alat.
 - `model-3d/jaringan-energi.glb` berisi jaringan pipa dan animasi pulsa secara terpisah.
@@ -44,18 +46,20 @@ Daftar ID tersedia di `ArdianAssets.catalog`. Untuk membuat pulau, panggil `Ardi
 
 Lapisan langit di `studio.js` memuat lima gugus awan dengan kecepatan angin berbeda. Panggil `PulauStudio.updateClouds(scene, detik)` untuk menggerakkannya setelah menambahkan lingkungan dengan `PulauStudio.stage(THREE, scene, true)`.
 
-Buat mixer satu kali untuk menggerakkan derek, forklift, dan mobil pada pulau.
+Buat pengendali lampu dan mixer satu kali untuk menggerakkan derek, forklift, dan mobil pada pulau.
 
 ```js
+const lampu = ArdianAssets.createWindowLights(pulau);
 const mixer = new THREE.AnimationMixer(pulau);
 mixer.clipAction(ArdianAssets.createOperationsClip(THREE, pulau)).play();
 // Di dalam render loop, gunakan waktu animasi dalam detik.
 mixer.setTime(detik);
+lampu.update(detik);
 ```
 
 ## Tata letak dan aliran
 
-Foto perspektif menjadi acuan kolam pelabuhan dan tapak gudang. Dua jeti sejajar mengapit satu jalur sandar. Setiap jeti menampung 24 peti kemas White Model, termasuk empat di tingkat kedua. Kapal pengumpan sejajar dengan dinding kolam dalam. Kapal ketiga berlambung merah dan bersandar di sisi laut. Tiga derek putih melayani tiga posisi muat di sepanjang lambungnya. Pulau memuat 91 peti kemas, termasuk tiga muatan bergerak. Dimensi model merupakan perkiraan visual. Daratan dan posisi antartapak diperluas 38% pada kedua sumbu horizontal.
+Foto perspektif menjadi acuan kolam pelabuhan dan tapak gudang. Dua jeti sejajar mengapit satu jalur sandar. Setiap jeti menampung 24 peti kemas, termasuk empat di tingkat kedua. Kapal pengumpan sejajar dengan dinding kolam dalam. Kapal ketiga berlambung merah dan bersandar di sisi laut. Tiga derek putih melayani tiga posisi muat di sepanjang lambungnya. Versi web memuat 95 peti kemas, termasuk empat peti di tingkat atas kapal kargo dan tiga muatan bergerak. Seluruh peti memakai satu material dengan delapan variasi cat baja. Dimensi model merupakan perkiraan visual. Daratan dan posisi antartapak diperluas 38% pada kedua sumbu horizontal.
 
 Dalam siklus 24 detik, tiap derek menurunkan satu peti kemas ke dermaga lalu memuatnya kembali. Jeda delapan detik antarunit membuat tiga kegiatan berlangsung bergantian. Di masing-masing jeti, satu forklift mengangkat, mengantar, dan meletakkan palet. Dua mobil melewati jalan pesisir dalam arah berlawanan dan berputar di kedua ujung ruas.
 
