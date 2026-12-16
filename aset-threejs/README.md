@@ -13,6 +13,8 @@ Beranda situs menampilkan diorama layar penuh dan profil Ardian Candra. Gunakan 
 | Simply Tech | Turbin angin di bukit |
 | Contact | Stasiun pengisian di tepi kolam pelabuhan |
 
+Pilih **Siang** atau **Malam** dan salah satu dari **Cerah**, **Hujan**, atau **Salju** di bagian bawah layar. Keenam kombinasi tersedia di semua bagian tur. Saat terbang bebas, kontrol berpindah ke atas. Pilihan bertahan selama tab terbuka, termasuk saat berganti bahasa jika penyimpanan sesi tersedia. Simulasi ini tidak mengikuti cuaca setempat. Jika pengurangan gerak aktif, hujan dan salju tampil sebagai butiran diam.
+
 Tombol **Terbang bebas** membuka kendali kamera manual. Di komputer, gunakan WASD untuk bergerak, seret atau tekan tombol panah untuk melihat, dan E/Q untuk naik atau turun. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk mengarahkan kamera. Tekan **Kembali ke tur** atau Esc untuk kembali ke bagian semula.
 
 Pada tur web, lampu di delapan gedung berubah per ruang. Kaca tetap di tempatnya saat intensitas cahaya berubah. Tombol **Ubah lampu gedung** di bagian Tentang mengubah sebagian lampu dengan jeda acak. Dengan preferensi pengurangan gerak, perubahan hanya terjadi saat tombol ditekan dan langsung terlihat.
@@ -43,6 +45,8 @@ scene.add(turbin);
 ```
 
 Daftar ID tersedia di `ArdianAssets.catalog`. Untuk membuat pulau, panggil `ArdianAssets.createEnergyIsland(THREE)`. Gerakkan pulsa dengan `ArdianAssets.updateEnergyFlow(THREE, pulau, detik)` di dalam render loop.
+
+Untuk tur web, muat `environment.js` setelah `studio.js` dan sebelum `viewer.js`. Efek cuaca dan lampu luar memakai dua kelompok objek yang masing-masing digambar sekali per bingkai saat aktif. Film interaktif tetap memakai pencahayaan siang.
 
 Lapisan langit di `studio.js` memuat lima gugus awan dengan kecepatan angin berbeda. Panggil `PulauStudio.updateClouds(scene, detik)` untuk menggerakkannya setelah menambahkan lingkungan dengan `PulauStudio.stage(THREE, scene, true)`.
 

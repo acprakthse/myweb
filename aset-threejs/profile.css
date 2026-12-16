@@ -48,9 +48,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .scroll-hint { right: var(--edge); padding: 7px 10px; pointer-events: none; }
 .back-to-top { right: var(--edge); display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; background: var(--navy); color: white; font-weight: 700; text-decoration: none; }
 .back-to-top:hover, .back-to-top:focus-visible { background: var(--blue); }
-@media (max-width: 420px) {
-  .scroll-hint, .back-to-top { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
-}
 .tour-enabled body { min-height: calc(100dvh + var(--tour-distance)); }
 .profile-panel { position: absolute; right: var(--edge); top: clamp(68px, 7.3vh, 84px); width: clamp(315px, 24vw, 392px); max-height: min(65dvh, calc(100% - 88px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 8px; box-shadow: 0 3px 18px #133c5118; }
 .pane { display: none; padding: clamp(15px, 1.05vw, 20px); background: rgb(245 251 250 / .89); }
@@ -125,7 +122,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .mast { top: 9px; }
-  .profile-panel { top: 65px; max-height: calc(100% - 75px); }
+  .profile-panel { top: 65px; max-height: calc(100% - 124px - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { body { min-height: 100vh; } }
 
@@ -143,5 +140,63 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 }
 @media (max-width: 650px) {
   .flight-help { left: var(--edge); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
-  .scroll-hint, .back-to-top { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); }
 }
+
+/* Time and weather remain available in the tour and in free flight. */
+.environment {
+  position: fixed; z-index: 3; bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%);
+  padding: 4px; display: flex; gap: 8px; background: rgb(247 252 253 / .96);
+  border: 1px solid #d3e0e4; border-radius: 10px; box-shadow: 0 3px 16px #0a254626;
+}
+.environment[hidden] { display: none; }
+.environment > div { display: flex; gap: 2px; }
+.environment > div + div { border-left: 1px solid #bbced6; padding-left: 8px; }
+.environment button {
+  background: transparent; border: 0; color: var(--navy); cursor: pointer; border-radius: 6px;
+  font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 11px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.environment button:hover { background: #e1eef2; }
+.environment button[aria-pressed="true"] { background: var(--navy); color: white; }
+.environment svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.environment [aria-pressed="true"] svg { color: #90e4ff; }
+.environment [data-mode="day"][aria-pressed="true"] svg { color: #ffdf60; }
+.environment button:focus-visible { outline-offset: -2px; }
+.island-rain .mark, .island-night .mark { color: #f3f9ff; text-shadow: 0 1px 5px #102c45; }
+.island-night #opening { background: linear-gradient(115deg, #0a203cec, #122d4bda); }
+.island-night .environment { background: #142d48f7; border-color: #45607b; }
+.island-night .environment > div + div { border-color: #476782; }
+.island-night .environment button { color: #e7f3fc; }
+.island-night .environment button:hover { background: #264568; }
+.island-night .environment button[aria-pressed="true"] { background: #d8edfa; color: #102f49; }
+.island-night .environment [aria-pressed="true"] svg { color: #13689b; }
+@media (max-width: 1080px) {
+  .environment { left: var(--edge); transform: none; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px); }
+}
+@media (max-width: 810px) {
+  .environment { padding: 3px; gap: 4px; }
+  .environment > div + div { padding-left: 4px; }
+  .environment button { font-size: 11px; flex-direction: column; padding: 4px 2px; gap: 3px; width: clamp(43px,12.6vw,54px); min-height: 44px; }
+  .environment svg { width: 16px; height: 16px; }
+}
+@media (max-width: 470px) {
+  .scroll-hint { font-size: 0; }
+  .scroll-hint::after { content: "↓"; font-size: 18px; }
+  .back-to-top { font-size: 0; gap: 0; padding: 0 11px; }
+  .back-to-top span { font-size: 18px; }
+}
+@media (max-width: 350px) {
+  .site-tools a { padding-inline: 4px; }
+  .flight-toggle { padding-inline: 7px; }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .environment { left: 9px; }
+  .environment button { width: 42px; }
+}
+@media (max-width: 610px) and (orientation: landscape) {
+  .profile-panel { width: calc(100% - 278px); }
+  .site-tools { left: 9px; }
+  .site-tools a { padding-inline: 4px; }
+}
+.free-flight .environment { top: max(12px,env(safe-area-inset-top)); bottom: auto; left: 50%; transform: translateX(-50%); }

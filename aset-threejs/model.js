@@ -295,16 +295,20 @@
     });
     const glass=new T.MeshBasicMaterial({name:'Kaca dan interior',map:atlas});
     // A single draw per building. Changing intensity never moves a vertex or a UV.
+    glass.userData.night={value:0};
     glass.onBeforeCompile=shader=>{
+      shader.uniforms.night=glass.userData.night;
       shader.vertexShader='attribute float roomLight; varying vec2 glazing;\n'+shader.vertexShader
         .replace('#include <project_vertex>',`#include <project_vertex>
           float angle = abs(dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz)));
           glazing = vec2(roomLight, pow(1.0 - clamp(angle,0.0,1.0), 3.0));`);
-      shader.fragmentShader='varying vec2 glazing;\n'+shader.fragmentShader
+      shader.fragmentShader='uniform float night; varying vec2 glazing;\n'+shader.fragmentShader
         .replace('#include <map_fragment>',`
           vec3 unlit = texture2D(map, vMapUv).rgb;
           vec3 lit = texture2D(map, vMapUv + vec2(0.0,0.5)).rgb;
-          diffuseColor.rgb = mix(mix(unlit,lit,glazing.x), vec3(0.46,0.67,0.75), glazing.y*0.64);`);
+          unlit*=1.0-.87*night;
+          vec3 reflection=vec3(.46,.67,.75)*(1.0-.93*night);
+          diffuseColor.rgb=mix(mix(unlit,lit,glazing.x),reflection,glazing.y*.64);`);
     };
     const materials={light:wall('#d7d7ce'),dark:wall('#425664'),sand:wall('#c7ab89'),glass};
     facadeCache.set(k,materials);return materials;
@@ -387,6 +391,12 @@
     return {update,change};
   }
 
+  // Local lamp positions are collected once after the island layout is scaled.
+  // Negative radii describe a pool of light on the ground.
+  function lampAt(group,x,y,z,radius,color='#ffbd68') {
+    (group.userData.lamps??=[]).push([x,y,z,radius,color]);
+  }
+
   // Ribbon windows wrap all four elevations. The flagship has a red stair core and radio roof.
   function officeBlock(k,parent,w,d,h,floors,style) {
     const landmark=style==='landmark',light=style==='light',sand=style==='sand';
@@ -441,7 +451,10 @@
     for(const side of [-1,1]) k.cyl(parent,'#929a98',entryX+side*w*.17,pitch*.39,entryZ+.10,.016,.016,pitch*.78,8);
     for(let i=0;i<3;i++) k.box(parent,'#899190',entryX,.016*(3-i),entryZ+i*.053,w*.32,.03,.12);
 
+    lampAt(parent,entryX,pitch*.8,entryZ+.20,.32);
+    lampAt(parent,entryX,.012,entryZ+.39,-.68);
     if(landmark) {
+      lampAt(parent,w*.32,h+1.06,d*.20,.27,'#ff6044');
       k.box(parent,red,w*.48,h*.52,-d*.28,w*.18,h*1.04,d*.44);
       for(let floor=1;floor<floors;floor++) {
         k.box(parent,'#833f3c',w*.575,pitch*floor,-d*.28,.017,.036,d*.43);
@@ -473,6 +486,7 @@
     cyl(street,P.slate,2.15,.30,1.90,.13,.08,.16);
     box(street,P.cream,2.15,1.99,1.90,.21,.24,.21);
     cyl(street,P.navy,2.15,2.16,1.90,.18,.04,.14,4);
+    lampAt(street,2.15,1.99,2.02,.61);
     return k.tag(root,'gedung-kantor');
   }
 
@@ -603,7 +617,8 @@
       k.box(g,P.navy,x,1.26,z+.46,1.65,.48,.03);
       for(let j=0;j<5;j++) k.box(g,P.frame,x-.65+j*.32,1.27,z+.49,.04,.46,.035);
       k.box(g,P.yellow,x-.72,1.52,z+.48,.18,.08,.035);
-      k.take(g,start,'baterai-bess',x,.805,z);
+      const battery=k.take(g,start,'baterai-bess',x,.805,z);
+      lampAt(battery,-.72,.715,.52,.16,'#81f9ed');
     }
     for(let i=0;i<2;i++) {
       const x=3.64+i*.85,z=11.33,start=g.children.length;
@@ -744,6 +759,8 @@
       k.box(unit,'#506573',entry,height*.36,front+.12,w*.33,.04,.25);
       k.box(unit,'#a3adaf',entry,.044,front+.10,w*.32,.088,.22);
       for(const side of [-1,1]) k.box(unit,'#a6b0ab',side*w*.47,height*.5,front+.02,.043,height,.06);
+      lampAt(unit,entry,height*.36,front+.26,.27);
+      lampAt(unit,entry,.027,front+.38,-.54);
       // Recessed ventilation slats and an electrical cabinet beside the entrance.
       k.box(unit,'#354754',w*.23,.29,front+.022,w*.30,.27,.04);
       for(let i=0;i<5;i++) k.box(unit,'#92a2a4',w*.23,.19+i*.048,front+.044,w*.28,.018,.022);
@@ -789,7 +806,8 @@
       k.faces(rotor,blades);
       k.gem(rotor,P.white,0,0,.09,.19,.19,.20,1);
       rotor.userData.motion='rotor'; rotor.userData.restAngle=rotor.rotation.z;
-      k.take(farm,start,'turbin-angin',x,y-.13,z);
+      const turbine=k.take(farm,start,'turbin-angin',x,y-.13,z);
+      lampAt(turbine,0,h+.31,-.22,.23,'#ff5443');
     });
   }
 
@@ -924,7 +942,11 @@
       k.beam(g,P.frame,[x+.64,.95,z+.78],[x+.64,2.76,z+.78],.10);
       k.beam(g,P.frame,[x+.64,2.76,z+.78],[x+.64,2.76,z-.13],.10);
       plantPlate(k,g,'GT',x+.42,1.90,z+.826,.47);
-      k.take(g,start,'unit-pembangkit',x,.89,z).userData.technology='Turbin gas';
+      const generator=k.take(g,start,'unit-pembangkit',x,.89,z);
+      generator.userData.technology='Turbin gas';
+      lampAt(generator,-.21,1.53+h,-.22,.24,'#ff5443');
+      lampAt(generator,.42,1.07,.89,.29);
+      lampAt(generator,.045,.04,1.08,-.8);
     }
     storagePlants(k,g);
     const start=g.children.length,x=8.86,z=.34;
@@ -1053,6 +1075,8 @@
       panel(k,unit,0,h+.16,0,w*.91,d*.76);
       k.box(unit,'#7a8c95',0,.07,0,w+.024,.14,d+.024);
       for(const dx of [-.29,0,.29]) {
+        lampAt(unit,dx*w,h*.77,d*.5+.20,.23);
+        lampAt(unit,dx*w,.023,d*.5+.45,-.68);
         k.box(unit,'#364856',dx*w,h*.38,d*.5+.014,w*.18,h*.76,.045);
         for(let i=0;i<5;i++) k.box(unit,'#738491',dx*w,h*(.13+i*.124),d*.5+.04,w*.15,h*.11,.014);
         k.box(unit,'#405668',dx*w,h*.79,d*.5+.09,w*.23,.034,.19);
@@ -1792,6 +1816,9 @@
       const station=craneStation+bay*craneSpacing;
       const crane=k.tag(k.group('',g),'derek');
       const [cx,cz]=seaBerth.point(station,-craneSetback);
+      lampAt(crane,-.35,5.69,0,.31,'#ff5443');
+      lampAt(crane,-.64,3.82,1.03,.38);
+      lampAt(crane,0,.029,0,-1.36);
       crane.position.set(cx,.822,cz);crane.rotation.y=seaBerth.angle+Math.PI/2;
       for(const z of [-.84,.84]) {
         for(const x of [-.67,.67]) {
@@ -1871,6 +1898,8 @@
     for(const x of [-2.78,0,2.78]) {
       const roof=k.tag(k.group('',station),'kanopi-parkir');
       roof.position.x=x;
+      lampAt(roof,0,1.48,1.19,.37,'#b1ecff');
+      lampAt(roof,0,.041,1.38,-1.30,'#a5eaff');
       for(const side of [-1,1]) {
         const px=side*.95;
         k.box(roof,P.slate,px,.76,.30,.072,1.52,.08);

@@ -21,8 +21,10 @@
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.1,550);
     const model=ArdianAssets.createEnergyIsland(T), rotors=[];
     scene.add(model);
-    PulauStudio.stage(T,scene,true);
+    const stage={};
+    PulauStudio.stage(T,scene,true,stage);
     model.updateMatrixWorld(true);
+    const environment=islandEnvironment(T,scene,model,stage,container,request);
     const operations=new T.AnimationMixer(model);
     operations.clipAction(ArdianAssets.createOperationsClip(T,model)).play();
     const lights=ArdianAssets.createWindowLights(model);
@@ -145,6 +147,7 @@
         aim.y+=offset.y*.065+progress*.12;
         camera.lookAt(aim);
       }
+      environment.update(elapsed,dt,reduced.matches,height);
       renderer.render(scene,camera);
       if(!container.hasAttribute('data-ready')) {
         pilot?.attach(camera);
@@ -174,6 +177,7 @@
 
     function destroy() {
       disposed=true;
+      environment.destroy();
       pilot?.destroy();
       cancelAnimationFrame(frame);
       resize.disconnect();

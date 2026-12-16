@@ -30,6 +30,7 @@
       mesh.computeBoundingSphere();scene.add(mesh);banks.push({mesh,origin,speed});
     }
     cloudScenes.set(scene,{wind,banks});
+    return material;
   }
   function updateClouds(scene,seconds) {
     const layer=cloudScenes.get(scene);if(!layer) return;
@@ -38,10 +39,11 @@
       mesh.position.copy(origin).addScaledVector(layer.wind,drift);
     }
   }
-  function stage(T,scene,wide) {
+  function stage(T,scene,wide,environment) {
     scene.background=new T.Color(wide?'#bcdce1':'#e7edf0');
     scene.fog=new T.FogExp2(wide?'#bad8dd':'#e7edf0',wide?.0048:0);
-    scene.add(new T.HemisphereLight('#e4f0ff','#d7c7a6',1.65));
+    const ambient=new T.HemisphereLight('#e4f0ff','#d7c7a6',1.65);
+    scene.add(ambient);
     const sun=new T.DirectionalLight('#fff0d1',2.55);
     sun.position.set(-27,46,22);
     sun.castShadow=true;
@@ -72,6 +74,30 @@
     geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
     const sea=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.56}));
     sea.name='Laut';sea.receiveShadow=true;scene.add(sea);
+    // Reuse the sea mesh for a broken band of moonlight along the viewing direction.
+    const moonDirection={value:new T.Vector3(-.52,.048,-1).normalize()};
+    const stars={value:0};
+    sea.material.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{moonDirection,stars});
+      shader.vertexShader='uniform vec3 moonDirection; uniform float stars; varying float glint; varying vec2 water;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+          glint=0.; water=position.xz;
+          if(stars>0.) {
+            vec3 delta=position-cameraPosition;
+            float angle=dot(normalize(delta.xz),normalize(moonDirection.xz));
+            glint=stars*smoothstep(.991,1.,angle)*smoothstep(.80,.99,length(delta.xz)/length(delta));
+          }`);
+      shader.fragmentShader='varying float glint; varying vec2 water;\n'+shader.fragmentShader
+        .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+          if(glint>0.){
+            vec2 grid=vec2(dot(water,vec2(.88,-.46))*.4,dot(water,vec2(.46,.88))*2.8);
+            grid.x+=sin(floor(grid.y)*71.);
+            float n=fract(sin(dot(floor(grid),vec2(53.17,17.71)))*3145.8);
+            float fleck=1.-smoothstep(.06,.51,length(fract(grid)-.5));
+            totalEmissiveRadiance+=glint*vec3(.14,.25,.39)*(.11+step(.7,n)*fleck);
+          }`);
+    };
+
     const ripples=[];
     for(let i=0;i<1300;i++) {
       const noise=n=>{const a=Math.sin(n*91.413+i*15.783)*13847.421;return a-Math.floor(a);};
@@ -81,15 +107,43 @@
     }
     const rippleGeo=new T.BufferGeometry();
     rippleGeo.setAttribute('position',new T.Float32BufferAttribute(ripples,3));
-    scene.add(new T.Mesh(rippleGeo,new T.MeshBasicMaterial({color:'#c3e6dd',transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false})));
+    const rippleMesh=new T.Mesh(rippleGeo,new T.MeshBasicMaterial({color:'#c3e6dd',transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false}));
+    scene.add(rippleMesh);
     // Distant low-poly cloud banks sit beyond the water's edge.
     const sky=new T.Mesh(new T.SphereGeometry(290,36,20),new T.ShaderMaterial({
-      side:T.BackSide,depthWrite:false,uniforms:{horizon:{value:new T.Color('#d8ebee')},zenith:{value:new T.Color('#67afd4')}},
-      vertexShader:'varying float h; void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:'uniform vec3 horizon;uniform vec3 zenith;varying float h;void main(){gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.19,.36,h)),1.);\n#include <colorspace_fragment>\n}'
+      side:T.BackSide,depthWrite:false,
+      uniforms:{horizon:{value:new T.Color('#d8ebee')},zenith:{value:new T.Color('#67afd4')},moonDirection,stars},
+      vertexShader:`
+        varying vec3 ray;
+        void main(){
+          ray=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform vec3 horizon,zenith,moonDirection;
+        uniform float stars;
+        varying vec3 ray;
+        void main(){
+          vec3 dir=normalize(ray);
+          vec3 color=mix(horizon,zenith,smoothstep(-.19,.36,dir.y));
+          if(stars>0. && dir.y>-.12){
+            vec2 grid=dir.xy*150.;
+            vec2 tile=floor(grid);
+            float hash=fract(sin(dot(tile,vec2(41.37,75.89)))*43758.5453);
+            float dotSize=length(fract(grid)-.5);
+            float spark=smoothstep(-.07,.02,dir.y)*step(.955,hash)*(1.-smoothstep(.0,.16,dotSize));
+            float d=distance(dir,moonDirection);
+            float moon=1.-smoothstep(.031,.034,d);
+            color+=stars*(vec3(.58,.78,1.)*(spark*.62+.23*exp(-d*23.))+moon*vec3(.83,.84,.74));
+          }
+          gl_FragColor=vec4(color,1.);
+          #include <colorspace_fragment>
+        }`
     }));
     sky.renderOrder=-5;scene.add(sky);
-    addClouds(T,scene);
+    const clouds=addClouds(T,scene);
+    if(environment) Object.assign(environment,{ambient,sun,sky,sea,ripples:rippleMesh,clouds});
+
     return sun;
   }
   function referenceCamera(T,camera,w,h) {
