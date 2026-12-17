@@ -123,6 +123,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 @media (max-height: 600px) and (orientation: landscape) {
   .mast { top: 9px; }
   .profile-panel { top: 65px; max-height: calc(100% - 124px - env(safe-area-inset-bottom)); }
+  .profile-panel:has(#opening:not([hidden])) { max-height: calc(75dvh - 65px); }
 }
 @media (prefers-reduced-motion: reduce) { body { min-height: 100vh; } }
 
@@ -180,9 +181,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .environment button { font-size: 11px; flex-direction: column; padding: 4px 2px; gap: 3px; width: clamp(43px,12.6vw,54px); min-height: 44px; }
   .environment svg { width: 16px; height: 16px; }
 }
-@media (max-width: 470px) {
+@media (max-width: 470px), (max-height: 600px) and (orientation: landscape) {
   .scroll-hint { font-size: 0; }
   .scroll-hint::after { content: "↓"; font-size: 18px; }
+}
+@media (max-width: 470px) {
   .back-to-top { font-size: 0; gap: 0; padding: 0 11px; }
   .back-to-top span { font-size: 18px; }
 }

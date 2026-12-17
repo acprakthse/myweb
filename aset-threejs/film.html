@@ -4,7 +4,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script></head>
 <body><header><a href="../index.html" aria-label="Profil Ardian Candra"><img src="../ruang-belajar/logo-ruang-belajar.svg" alt="" width="33" height="35"></a><span>Studio 3D</span><nav><a href="index.html">Model</a><a href="storyboard.html">Storyboard</a><strong>Film</strong></nav></header>
 <main><h1>Pulau Energi</h1><div class="screen"><canvas id="film" width="1920" height="1080" aria-label="Film sepuluh detik tentang sistem energi pulau"></canvas><p id="status" role="status">Menyiapkan film…</p><div id="bar" inert><button id="play" aria-pressed="false">Putar</button><input id="scrub" type="range" min="0" max="10" step=".01" value="0" aria-label="Waktu film"><output id="time" for="scrub">0.0 / 10 dtk</output><button id="sound" aria-pressed="false">Suara mati</button><button id="loop" aria-pressed="true">Ulang aktif</button></div><footer><a href="pulau-energi.mp4" download>Unduh video MP4</a></footer></div></main>
-<script src="model.js?v=68fc359f22"></script>
+<script src="model.js?v=416c4ac40e"></script>
 <script type="module">
 async function loadThree(){
   async function local(){return new Promise((ok,fail)=>{const s=document.createElement('script');s.src='../simply-tech/vendor/three-orbit-r187.js';s.onload=()=>ok(window.THREE);s.onerror=fail;document.head.append(s);});}
@@ -927,7 +927,7 @@ window.THREE=await loadThree();
 })();
 
 const brandMark=new Image();brandMark.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzOCA0MCI+PHBhdGggZmlsbD0iI0ZENkU2RSIgZD0iTTMgMTIgMTkgM2wxNiA5LTE2IDl6Ii8+PHBhdGggZmlsbD0iIzAwMjk0MSIgZD0ibTMgMTIgMTYgOXYxNkwzIDI4eiIvPjxwYXRoIGZpbGw9IiM3OEI3Q0YiIGQ9Im0xOSAyMSAxNi05djE2bC0xNiA5eiIvPjxwYXRoIGZpbGw9IiNCNkRGRUQiIGQ9Im0xOSAyMSA4LTQuNXY4TDE5IDI5eiIvPjwvc3ZnPg0K';await brandMark.decode();
-const scale=ArdianAssets.siteScale, wideView=ArdianAssets.referenceView;
+const wideView=ArdianAssets.referenceView;
 const beats=[
   {t:0,end:2.25,caption:'PLTS memasok bus listrik',camera:[5.1,13.4,29.4],aim:[-3.4,1,9.2]},
   {t:2.25,end:4.3,caption:'Bus mengisi baterai',camera:[14.3,8.1,22.4],aim:[5.7,1.4,10.2]},
@@ -946,13 +946,6 @@ const style={
     const lights=ArdianAssets.createWindowLights(island);
     const rotors=[];island.traverse(o=>{if(o.userData.motion==='rotor') rotors.push(o);});
     const ship=island.getObjectByName('Kapal peti kemas 01'), shipStart=ship.position.clone();
-    const signal=new T.MeshBasicMaterial({color:'#1a78c2'});
-    island.updateMatrixWorld(true);
-    const indicators=[];
-    for(let i=0;i<5;i++) {
-      const o=new T.Mesh(new T.BoxGeometry(.33,.10,.035),signal);
-      o.position.set(4.18*scale+.58,1.45,(4.63+i*1.32)*scale+.49);scene.add(o);indicators.push(o);
-    }
     const keys=(prop,first)=>[[0,first],[1.35,beats[0][prop]],[3.22,beats[1][prop]],[4.15,beats[1][prop]],[5.55,beats[2][prop]],[6.55,beats[2][prop]],[8.90,beats[3][prop]],[10,beats[3][prop]]];
     const position=K.path(keys('camera',[7.5,14.4,30.2]));
     const aim=K.path(keys('aim',[-3.0,1,9.4]));
@@ -963,7 +956,6 @@ const style={
         for(const o of rotors) o.rotation.z=o.userData.restAngle-t*1.28;
         ship.position.set(shipStart.x,shipStart.y+.025*Math.sin(t*1.7),shipStart.z);
         ship.rotation.z=.012*Math.sin(t*1.7);
-        indicators.forEach((o,i)=>{o.visible=t>=3.05+i*.205;});
         ArdianAssets.updateEnergyFlow(T,island,Math.min(11.9999,t*1.2));
       },
       overlay(ctx,t,w,h) {

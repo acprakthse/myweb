@@ -69,7 +69,7 @@
     return {x:(b[0]+c[0])/2,z:(b[1]+c[1])/2,w,d:Math.abs((c[1]-a[1])*dx-(c[0]-a[0])*dz)/w,angle:Math.atan2(-dz,dx)};
   }
   const catalog = {
-    'turbin-angin':'Turbin angin', 'meja-panel-surya':'Meja panel surya', 'baterai-bess':'Kontainer baterai BESS',
+    'konverter-gelombang':'Konverter gelombang', 'turbin-angin':'Turbin angin', 'meja-panel-surya':'Meja panel surya', 'baterai-bess':'Kontainer baterai BESS',
     'inverter':'Inverter surya', 'transformator':'Transformator daya', 'unit-pembangkit':'Unit pembangkit',
     'tangki-bola':'Tangki udara A-CAES', 'tangki-hidrogen':'Tangki hidrogen', 'tangki-tes':'Tangki penyimpan panas TES',
     'kompresor-acaes':'Kompresor A-CAES', 'ekspander-acaes':'Ekspander dan generator A-CAES',
@@ -599,6 +599,418 @@
     for(let i=1;i<8;i++) slab('#6c94ad',(i/8-.5)*(w-.08),0,.018,d-.075,.014);
     for(let i=1;i<3;i++) slab('#81a5bc',0,(i/3-.5)*(d-.08),w-.075,.014,.014);
   }
+  function meshBuilder(T) {
+    const pos=[],norm=[],uv=[],idx=[];
+    function quad(p0,p1,p2,p3,u0,u1,u2,u3,n) {
+      if(!n) {
+        const ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2],bx=p3[0]-p0[0],by=p3[1]-p0[1],bz=p3[2]-p0[2];
+        let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz);
+        if(l<1e-11) {
+          const cx=p2[0]-p1[0],cy=p2[1]-p1[1],cz=p2[2]-p1[2];
+          nx=ay*cz-az*cy;ny=az*cx-ax*cz;nz=ax*cy-ay*cx;l=Math.hypot(nx,ny,nz);
+        }
+        if(l<1e-11) return;
+        n=[nx/l,ny/l,nz/l];
+      }
+      const b=pos.length/3;
+      pos.push(...p0,...p1,...p2,...p3);norm.push(...n,...n,...n,...n);
+      uv.push(...u0,...u1,...u2,...u3);idx.push(b,b+1,b+2,b,b+2,b+3);
+    }
+    function box(cx,cy,cz,sx,sy,sz,uvR=[0,0,1,1],opts={}) {
+      const hx=sx*.5,hy=sy*.5,hz=sz*.5,ts=opts.topScale||[1,1],to=opts.topOffset||[0,0];
+      const tx=hx*ts[0],tz=hz*ts[1];
+      const pts=[[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz],[-tx+to[0],hy,-tz+to[1]],[tx+to[0],hy,-tz+to[1]],[tx+to[0],hy,tz+to[1]],[-tx+to[0],hy,tz+to[1]]];
+      const rx=opts.rotX||0,ry=opts.rotY||0,rz=opts.rotZ||0;
+      for(const p of pts) {
+        if(rx){const c=Math.cos(rx),s=Math.sin(rx),y=p[1]*c-p[2]*s;p[2]=p[1]*s+p[2]*c;p[1]=y;}
+        if(rz){const c=Math.cos(rz),s=Math.sin(rz),x=p[0]*c-p[1]*s;p[1]=p[0]*s+p[1]*c;p[0]=x;}
+        if(ry){const c=Math.cos(ry),s=Math.sin(ry),x=p[0]*c+p[2]*s;p[2]=-p[0]*s+p[2]*c;p[0]=x;}
+        p[0]+=cx;p[1]+=cy;p[2]+=cz;
+      }
+      const [u0,v0,u1,v1]=uvR,[tu0,tv0,tu1,tv1]=opts.topUv||uvR;
+      for(const [i0,i1,i2,i3] of [[3,2,6,7],[1,0,4,5],[2,1,5,6],[0,3,7,4]]) quad(pts[i0],pts[i1],pts[i2],pts[i3],[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
+      quad(pts[7],pts[6],pts[5],pts[4],[tu0,tv1],[tu1,tv1],[tu1,tv0],[tu0,tv0]);
+      if(!opts.skipBottom) quad(pts[0],pts[1],pts[2],pts[3],[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
+    }
+    function cyl(p0,p1,r0,r1=r0,segs=12,uvR=[0,0,1,1],scaleZ=1,caps=true) {
+      const ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2],len=Math.hypot(ax,ay,az);
+      if(len<1e-8) return;
+      const wx=ax/len,wy=ay/len,wz=az/len,vert=Math.abs(wy)>=.92;
+      let ux=vert?wy:wz,uy=vert?-wx:0,uz=vert?0:-wx,ul=Math.hypot(ux,uy,uz);ux/=ul;uy/=ul;uz/=ul;
+      const vx=wy*uz-wz*uy,vy=wz*ux-wx*uz,vz=wx*uy-wy*ux;
+      const [u0,v0,u1,v1]=uvR,slope=(r0-r1)/len,base=pos.length/3;
+      for(let j=0;j<2;j++) {
+        const c=j?p1:p0,rad=j?r1:r0,vv=j?v0:v1;
+        for(let i=0;i<=segs;i++) {
+          const ang=i/segs*tau,ca=Math.cos(ang),sa=Math.sin(ang),sz=sa*scaleZ;
+          pos.push(c[0]+rad*(ca*ux+sz*vx),c[1]+rad*(ca*uy+sz*vy),c[2]+rad*(ca*uz+sz*vz));
+          const nrx=ca*ux+(sa/scaleZ)*vx,nry=ca*uy+(sa/scaleZ)*vy,nrz=ca*uz+(sa/scaleZ)*vz;
+          let nx=nrx+slope*wx,ny=nry+slope*wy,nz=nrz+slope*wz,nl=Math.hypot(nx,ny,nz)||1;
+          norm.push(nx/nl,ny/nl,nz/nl);uv.push(u0+(i/segs)*(u1-u0),vv);
+        }
+      }
+      const st=segs+1;
+      for(let i=0;i<segs;i++) {const a=base+i,b=a+1,c=a+st+1,d=a+st;idx.push(a,b,c,a,c,d);}
+      if(caps) {
+        const um=(u0+u1)*.5,vm=(v0+v1)*.5;
+        for(const [end,c,rad,sgn] of [[0,p0,r0,-1],[1,p1,r1,1]]) if(rad>1e-5) {
+          const ci=pos.length/3;pos.push(...c);norm.push(sgn*wx,sgn*wy,sgn*wz);uv.push(um,vm);
+          const rb=pos.length/3;
+          for(let i=0;i<=segs;i++) {
+            const ang=i/segs*tau,ca=Math.cos(ang),sa=Math.sin(ang)*scaleZ;
+            pos.push(c[0]+rad*(ca*ux+sa*vx),c[1]+rad*(ca*uy+sa*vy),c[2]+rad*(ca*uz+sa*vz));
+            norm.push(sgn*wx,sgn*wy,sgn*wz);uv.push(um,vm);
+          }
+          for(let i=0;i<segs;i++) idx.push(ci,rb+(end?i:i+1),rb+(end?i+1:i));
+        }
+      }
+    }
+    function sphere(cx,cy,cz,rx,ry,rz,us=14,vs=9,uvR=[0,0,1,1]) {
+      const [u0,v0,u1,v1]=uvR,base=pos.length/3;
+      for(let j=0;j<=vs;j++) {
+        const tv=j/vs,phi=tv*Math.PI,sp=Math.sin(phi),cp=Math.cos(phi);
+        for(let i=0;i<=us;i++) {
+          const tu=i/us,th=tu*tau,lx=sp*Math.cos(th),ly=cp,lz=sp*Math.sin(th);
+          pos.push(cx+rx*lx,cy+ry*ly,cz+rz*lz);
+          const nx=lx/rx,ny=ly/ry,nz=lz/rz,nl=Math.hypot(nx,ny,nz)||1;
+          norm.push(nx/nl,ny/nl,nz/nl);uv.push(u0+tu*(u1-u0),v0+tv*(v1-v0));
+        }
+      }
+      const st=us+1;
+      for(let j=0;j<vs;j++) for(let i=0;i<us;i++) {const a=base+j*st+i;idx.push(a,a+1,a+st,a+1,a+st+1,a+st);}
+    }
+    function torus(cx,cy,cz,R,r,ms=14,ns=7,axis='z',uvR=[0,0,1,1]) {
+      const [u0,v0,u1,v1]=uvR,base=pos.length/3;
+      for(let i=0;i<=ms;i++) {
+        const tu=i/ms,a=tu*tau,ca=Math.cos(a),sa=Math.sin(a);
+        for(let j=0;j<=ns;j++) {
+          const tv=j/ns,b=tv*tau,cb=Math.cos(b),sb=Math.sin(b),rr=R+r*cb;
+          let px=rr*ca,py=rr*sa,pz=r*sb,nx=cb*ca,ny=cb*sa,nz=sb;
+          if(axis==='y'){[py,pz]=[pz,-py];[ny,nz]=[nz,-ny];}
+          pos.push(cx+px,cy+py,cz+pz);norm.push(nx,ny,nz);
+          uv.push(u0+tu*(u1-u0),v0+tv*(v1-v0));
+        }
+      }
+      const st=ns+1;
+      for(let i=0;i<ms;i++) for(let j=0;j<ns;j++) {const a=base+i*st+j,b=a+st;idx.push(a,b,b+1,a,b+1,a+1);}
+    }
+    function mesh(parentGroup,mat,name) {
+      if(!idx.length) return null;
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx);
+      const m=new T.Mesh(geo,mat);
+      m.name=name;m.castShadow=m.receiveShadow=true;m.userData.pbr=true;
+      parentGroup.add(m);return m;
+    }
+    return {pos,norm,uv,idx,quad,box,cyl,sphere,torus,mesh};
+  }
+
+  function dataTexture(T,w,h,fill,srgb) {
+    const data=new Uint8Array(w*h*4);fill(data,w,h);
+    const tex=new T.DataTexture(data,w,h);
+    tex.flipY=false;tex.colorSpace=srgb?T.SRGBColorSpace:T.LinearSRGBColorSpace;
+    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
+    tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+  }
+
+  function canvasTexture(T,w,h,drawFn) {
+    if(typeof document==='undefined') return dataTexture(T,16,16,d=>d.fill(220),true);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    drawFn(cv.getContext('2d'),w,h);
+    const tex=new T.CanvasTexture(cv);
+    tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;
+    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
+    tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+  }
+
+  // One paint atlas and one cabinet geometry for the entire storage yard.
+  function batteryPaint(T) {
+    return canvasTexture(T,1024,512,ctx=>{
+      const navy='#123757',blue='#1666ac',cyan='#15b2d4',white='#e8edee';
+      function rect(color,...bounds) { ctx.fillStyle=color;ctx.fillRect(...bounds); }
+      function path(color,...points) {
+        ctx.fillStyle=color;ctx.beginPath();
+        for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+        ctx.closePath();ctx.fill();
+      }
+      function label(color,str,x,y,size) {
+        ctx.fillStyle=color;ctx.font='bold '+size+'px Arial,sans-serif';ctx.fillText(str,x,y);
+      }
+      function hazard(x,y) {
+        ctx.save();ctx.translate(x,y);
+        path('#172834',0,-21,23,19,-23,19);
+        path('#ffd342',0,-16,18,16,-18,16);
+        path('#172834',2,-10,-7,5,0,4,-3,14,8,-1,1,0);
+        ctx.restore();
+      }
+      rect(white,0,0,1024,512);
+      // Door skins and the blue skirt wrap across the four gasketed rack bays.
+      rect(navy,0,191,650,85);
+      path(blue,0,181,348,181,531,110,650,110,650,225,0,225);
+      path(cyan,0,178,344,178,531,107,650,107,650,117,531,117,344,188,0,188);
+      rect(navy,38,74,83,48);rect(navy,121,87,7,22);
+      rect(white,44,80,71,36);
+      for(let i=0;i<3;i++)rect(i===2?cyan:blue,48+22*i,84,19,28);
+      label(navy,'BESS',220,127,74);
+      for(let j=0;j<4;j++) {
+        const x=10+j*158;
+        for(let i=0;i<5;i++) {
+          rect('#091d30',x+22,207+i*7,113,5);
+          rect('#406288',x+22,207+i*7,113,1);
+        }
+        for(const y of [13,249])for(const dx of [8,144])rect('#899aa8',x+dx,y,4,4);
+      }
+      hazard(548,65);
+      // Equipment bay with a service display and recessed emergency stop.
+      rect('#d7dfe1',658,4,206,260);
+      rect(navy,676,27,102,68);rect('#19778c',683,35,88,38);
+      label('#e6faff','BMS',693,62,25);
+      for(let i=0;i<4;i++)rect(i===0?'#48ffc6':'#95a5b7',686+i*21,80,11,7);
+      hazard(820,56);
+      rect('#ffc93e',796,102,50,48);rect('#22313c',677,166,168,76);
+      for(let i=0;i<8;i++)rect('#647481',681,169+i*9,160,4);
+      // Swatches for unprinted metal, trim and gaskets.
+      ['#e7edef','#172c40','#778994','#b2c0c7','#115195','#e73e33','#57ffca','#ffc738'].forEach((t,i)=>
+        rect(t,880+(i%2)*70,Math.floor(i/2)*64,68,62));
+      // Recessed cooling fans. Rings and radial wires stay readable with mipmaps.
+      ctx.save();ctx.translate(120,392);
+      function disk(r,color) {
+        ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fillStyle=color;ctx.fill();
+      }
+      disk(115,'#9eabb2');disk(109,'#172834');
+      for(let i=0;i<7;i++) {
+        path('#5b7079',0,0,25,-52,66,-69,90,-32,40,-26);
+        ctx.rotate(tau/7);
+      }
+      ctx.strokeStyle='#122230';ctx.lineWidth=4;
+      for(let r=30;r<100;r+=11){ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.stroke();}
+      for(let i=0;i<8;i++){rect('#85949a',-2,0,4,106);ctx.rotate(tau/8);}
+      disk(23,'#9faeb4');disk(17,'#465760');ctx.restore();
+      // Short end ventilation and a separate maintenance door on the cable side.
+      for(let i=0;i<2;i++) {
+        const x=250+i*296;
+        rect('#ced8dd',x,282,280,218);rect(navy,x,282,280,49);
+        label('#f5fafc','BESS',x+15,318,34);
+        for(let j=0;j<3;j++)rect(j===2?cyan:'#4078b4',x+213+j*16,296,11,21);
+        if(i) {hazard(x+140,387);rect(navy,x+10,416,260,6);}
+        const top=i?443:342;
+        rect('#233540',x+12,top,256,488-top);
+        for(let y=top+4;y<485;y+=10)rect('#657883',x+15,y,250,4);
+      }
+      // Unlit meter gradient, with a narrow bright leading edge.
+      const glow=ctx.createLinearGradient(850,0,1010,0);
+      glow.addColorStop(0,'#0062fa');glow.addColorStop(.77,'#0095ff');
+      glow.addColorStop(.96,'#32d1ff');glow.addColorStop(1,'#a9faff');
+      rect(glow,846,300,178,128);
+    });
+  }
+
+  function storageCabinet(T,parent) {
+    const b=meshBuilder(T),led=meshBuilder(T),map=batteryPaint(T);
+    map.anisotropy=4;
+    const uv=(x,y,w,h)=>[x/1024,y/512,(x+w)/1024,(y+h)/512];
+    const [white,dark,steel,alloy,blue,red,green,yellow]=Array.from({length:8},
+      (_,i)=>uv(900+i%2*70,19+Math.floor(i/2)*64,24,24));
+    const box=(t,...args)=>b.box(...args,t);
+    function decal(builder,a,c,d,e,[u,v,s,t]) {
+      builder.quad(a,c,d,e,[u,t],[s,t],[s,v],[u,v]);
+    }
+    function front(x,y,z,w,h,paint) {
+      decal(b,[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],paint);
+    }
+    // Raised steel skid, recessed shell and corner castings.
+    box(dark,0,.174,0,1.80,.081,.824);
+    box(white,0,.558,0,1.76,.692,.824);
+    box(steel,0,.208,0,1.82,.023,.87);
+    box(dark,0,.492,.415,1.76,.568,.023);
+    for(const s of [-1,1]) {
+      for(const u of [-1,1]) {
+        box(alloy,s*.889,.55,u*.409,.051,.735,.06);
+        for(const y of [.168,.914]) {
+          box(steel,s*.889,y,u*.408,.065,.065,.072);
+          box(dark,s*.889,y,u*.445,.032,.022,.004);
+        }
+      }
+      // Recessed end grilles, lightning placard and door latch.
+      box(dark,s*.884,.55,0,.026,.622,.766);
+      box(white,s*.900,.55,0,.018,.605,.747);
+      const x=s*.911,z=s*.367;
+      decal(b,[x,.255,z],[x,.255,-z],[x,.845,-z],[x,.845,z],uv(s>0?251:547,283,278,216));
+      box(steel,s*.919,.356,0,.024,.038,.715);
+      if(s<0)box(dark,x-.009,.539,-.301,.018,.10,.022);
+    }
+    for(let j=0;j<4;j++) {
+      const left=-.868+j*.315,hinge=j%2?1:-1;
+      box(white,left+.153,.493,.43,.306,.543,.025);
+      front(left,.222,.444,.306,.542,uv(11+j*158,5,154,250));
+      const latch=left+.153-hinge*.123;
+      box(dark,latch,.466,.45,.025,.112,.016);
+      box(alloy,latch,.473,.46,.011,.076,.009);
+      for(const y of [.30,.68])box(steel,left+.153+hinge*.147,y,.451,.023,.058,.018);
+    }
+    box(alloy,.631,.493,.43,.45,.543,.03);
+    front(.406,.222,.446,.45,.542,uv(659,5,204,257));
+    b.cyl([.763,.512,.448],[.763,.512,.48],.035,.038,10,red);
+    box(green,.478,.595,.451,.025,.014,.01);
+    box(blue,.631,.844,.42,.45,.122,.044);
+    for(let j=0;j<5;j++)box(steel,.631,.805+.019*j,.444,.393,.007,.012);
+    // Conduit gland at the height of the branch where it enters the left end.
+    b.cyl([-.918,.20,0],[-.964,.20,0],.103,.103,12,dark);
+    b.cyl([-.964,.20,0],[-.993,.20,0],.088,.077,12,steel);
+    // Rear service panels.
+    box(blue,0,.262,-.42,1.728,.08,.031);
+    for(let j=0;j<4;j++) {
+      const x=-.629+j*.419;
+      box(steel,x,.575,-.418,.406,.522,.023);
+      box(white,x,.575,-.431,.39,.508,.016);
+      for(let i=-2;i<=2;i++)box(alloy,x+i*.064,.574,-.443,.019,.415,.012);
+    }
+    box(white,0,.913,0,1.757,.05,.87);
+    for(const s of [-1,1]) {
+      box(steel,-.236,.943,s*.272,1.213,.014,.211);
+      for(let j=0;j<3;j++)box(white,-.631+j*.394,.957,s*.272,.373,.021,.19);
+      const z=s*.205;
+      b.box(.626,.963,z,.396,.065,.383,steel,{topUv:uv(4,276,232,232)});
+    }
+    // Aligned front and roof gauges. Only the blue ribbon changes length.
+    const left=-.789,width=1.116,meter=uv(850,320,160,80);
+    box(dark,-.237,.844,.416,1.237,.119,.046);
+    box(dark,-.237,.948,0,1.211,.021,.269);
+    box(dark,.389,.948,0,.065,.021,.132);
+    decal(led,[0,.804,.442],[width,.804,.442],[width,.884,.442],[0,.884,.442],meter);
+    decal(led,[0,.961,.104],[width,.961,.104],[width,.961,-.104],[0,.961,-.104],meter);
+    for(let i=1;i<10;i++) {
+      const x=left+i*width/10;
+      box(dark,x,.844,.444,.012,.087,.006);
+      box(dark,x,.963,0,.012,.006,.219);
+    }
+    for(const x of [-.65,-.45,.45,.65])box(yellow,x,.175,.417,.074,.024,.012);
+    b.mesh(parent,new T.MeshStandardMaterial({name:'BESS · baja berlapis',map,roughness:.64,metalness:.09}),'Kabinet baterai');
+    const strip=led.mesh(parent,new T.MeshBasicMaterial({name:'BESS · muatan biru',map,toneMapped:false}),'Indikator muatan');
+    strip.position.x=left;strip.castShadow=strip.receiveShadow=false;
+    strip.userData.charge=true;
+    lampAt(parent,.478,.595,.462,.088,'#53ffcc');
+  }
+
+
+  // Point absorber inspired by the CorPower C4 silhouette. The local origin
+  // stays at the waterline; only the float heaves above the mooring.
+  function waveConverter(k,root) {
+    const T=k.THREE,unit=k.tag(k.group('',root),'konverter-gelombang');
+    unit.position.set(15.85,-.12,15.12);
+    unit.rotation.y=-.72;
+    const buoy=k.group('Pelampung WEC',unit);
+    buoy.userData.motion='heave';
+    const gold='#f5b31c',amber='#dc8011',navy='#11345a',steel='#a2b1b6';
+    const paint=canvasTexture(T,768,384,c=>{
+      c.scale(1.5,1.5);
+      c.fillStyle='#ffb716';c.fillRect(0,0,512,256);
+      c.fillStyle=navy;
+      for(let j=0;j<6;j++) {
+        const x=(j+.5)*512/6;
+        c.beginPath();c.moveTo(x-39,219);
+        c.bezierCurveTo(x-21,141,x+20,141,x+39,219);c.fill();
+      }
+      c.fillRect(0,212,512,44);
+      c.textAlign='center';c.font='bold 22px Arial,sans-serif';
+      for(let j=0;j<3;j++) {
+        const x=256+(j-1)*512/3;
+        c.fillText('WEC',x,136);
+        c.lineWidth=2.6;c.strokeStyle=navy;
+        c.beginPath();c.moveTo(x-21,144);
+        c.bezierCurveTo(x-6,132,x+6,156,x+21,144);c.stroke();
+      }
+    });
+    paint.anisotropy=4;
+    const shell=meshBuilder(T),segments=36;
+    const profile=[[-1.52,.22],[-1.28,.66],[-.88,.97],[-.43,1.13],[0,1.18],
+      [.32,1.16],[.64,1.04],[1.18,.72],[1.73,.34],[1.86,.256],[2,.23],[3.15,.163],[3.21,.145]];
+    const point=([y,r],u)=>[Math.sin(tau*(u-.5))*r,y,Math.cos(tau*(u-.5))*r];
+    const tex=([y],u)=>[u,range(.79-y*.38,0,1)];
+    for(let i=0;i<segments;i++) {
+      const u=i/segments,v=(i+1)/segments;
+      for(let j=1;j<profile.length;j++) {
+        const a=profile[j-1],d=profile[j];
+        shell.quad(point(a,u),point(a,v),point(d,v),point(d,u),tex(a,u),tex(a,v),tex(d,v),tex(d,u));
+      }
+    }
+    const hull=shell.mesh(buoy,new T.MeshStandardMaterial({map:paint,roughness:.42,metalness:.06}),'Lambung pelampung');
+    hull.castShadow=true;
+    k.cyl(buoy,navy,0,-1.63,0,.145,.234,.24,16);
+    k.cyl(unit,steel,0,-2.32,0,.085,.085,2.2,12);
+    k.cyl(unit,navy,0,-3.48,0,.36,.27,.23,12);
+    for(const [h,r] of [[1.18,.737],[1.89,.26],[1.97,.249],[3.195,.163]])
+      k.cyl(buoy,amber,0,h,0,r,r-.011,.032,32);
+    for(let i=0;i<12;i++) {
+      const a=tau*i/12;
+      k.box(buoy,steel,.732*Math.cos(a),1.18,.732*Math.sin(a),.055,.049,.045).rotation.y=-a;
+    }
+    // Ladder, outriggers and two rails around the service landing.
+    k.box(buoy,amber,.961,1.064,0,.59,.066,.59);
+    k.box(buoy,navy,.963,1.107,0,.55,.022,.536);
+    for(const s of [-1,1]) {
+      const z=s*.26;
+      k.beam(buoy,gold,[1.14,.10,z],[1.25,1.05,z],.044);
+      k.beam(buoy,amber,[1,.59,z],[1.24,1.05,z],.026);
+      for(const x of [.76,1,1.245])k.cyl(buoy,navy,x,1.273,z,.014,.014,.37,6);
+      for(const y of [1.285,1.455])k.beam(buoy,steel,[.76,y,z],[1.25,y,z],.013);
+    }
+    for(let j=0;j<8;j++) {
+      const y=.055+j*.133;
+      k.beam(buoy,gold,[1.20+.09*y,y,-.245],[1.20+.09*y,y,.245],.017);
+    }
+    k.cyl(buoy,navy,0,3.23,0,.145,.12,.06,18);
+    k.cyl(buoy,steel,0,3.47,0,.036,.018,.47,8);
+    k.beam(buoy,navy,[.112,3.22,0],[.112,3.86,0],.011);
+    k.cyl(buoy,navy,0,3.42,0,.086,.086,.046,10);
+    const beacon=k.cyl(buoy,gold,0,3.50,0,.074,.065,.123,10);
+    beacon.material=new T.MeshBasicMaterial({color:'#fff4b5'});
+    beacon.userData.pbr=true;
+    // Broken arcs of foam spread at the water surface independently of the hull.
+    const wake=k.group('Buih ombak',unit),foam=[],rand=seeded(354);
+    wake.userData.motion='wake';
+    for(let j=0;j<3;j++) for(let i=0;i<17;i++) {
+      const angle=(i+rand()*.47)*tau/17,span=.11+rand()*.25;
+      const r=1.15+.30*j+rand()*.14,w=(.042+rand()*.065)/(1+j);
+      const p=(a,d)=>[Math.cos(a)*d,.073,Math.sin(a)*d*.97];
+      let inner=p(angle,r),outer=inner;
+      for(let n=1;n<=4;n++) {
+        const f=n/4,a=angle+span*f,d=r+.03*Math.sin(3*a)+.04*f;
+        const half=w*Math.sin(f*Math.PI),inside=p(a,d-half*.58),outside=p(a,d+half);
+        if(n>1)foam.push([inner,inside,outer,'#acdfde']);
+        if(n<4)foam.push([outer,inside,outside,j===2?'#89cdd4':'#e6fbf6']);
+        inner=inside;outer=outside;
+      }
+    }
+    const froth=k.faces(wake,foam);
+    froth.userData.pbr=true;
+    froth.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.82});
+    return unit;
+  }
+
+  function waveTracks(T,node,times,tracks) {
+    const heave=node.userData.motion==='heave',values=[],rotations=[];
+    const e=new T.Euler(),q=new T.Quaternion();
+    for(const t of times) {
+      // Integer harmonics close the loop exactly while giving successive swells different heights.
+      const phase=tau*t/workDuration,roll=Math.sin(5*phase),swell=Math.sin(7*phase+.58);
+      if(heave) {
+        values.push(.028*roll,.175*roll+.065*swell,.039*Math.cos(5*phase));
+        e.set(.023*Math.cos(5*phase),0,.032*Math.cos(5*phase+.4)+.012*swell);
+        rotations.push(...q.setFromEuler(e).toArray());
+      } else {
+        const r=1+.067*Math.cos(5*phase-.55)+.028*swell;
+        values.push(r,1,r);
+      }
+    }
+    tracks.push(new T.VectorKeyframeTrack(node.uuid+(heave?'.position':'.scale'),times,values));
+    if(heave)tracks.push(new T.QuaternionKeyframeTrack(node.uuid+'.quaternion',times,rotations));
+  }
+
+
   function solar(k,root) {
     const g=k.group('PLTS dan penyimpanan baterai',root);
     k.box(g,'#99a67e',-2.85,.80,7.3,12.1,.075,7.2);
@@ -609,16 +1021,14 @@
       panel(k,g,x,1.29,z,3.62,1.08);
       k.take(g,start,'meja-panel-surya',x,.815,z);
     }
-    for(let i=0;i<5;i++) {
-      const start=g.children.length;
-      const x=4.18,z=4.63+i*1.32;
-      k.pad(g,x,z,1.98,1.17,.935,.13);
-      k.box(g,P.white,x,1.26,z,1.73,.73,.90);
-      k.box(g,P.navy,x,1.26,z+.46,1.65,.48,.03);
-      for(let j=0;j<5;j++) k.box(g,P.frame,x-.65+j*.32,1.27,z+.49,.04,.46,.035);
-      k.box(g,P.yellow,x-.72,1.52,z+.48,.18,.08,.035);
-      const battery=k.take(g,start,'baterai-bess',x,.805,z);
-      lampAt(battery,-.72,.715,.52,.16,'#81f9ed');
+    const cabinet=k.group('BESS');
+    k.pad(cabinet,0,0,1.98,1.17,.13,.13);
+    storageCabinet(k.THREE,cabinet);
+    for(let i=0;i<chargeTimes.length;i++) {
+      const unit=k.tag(cabinet.clone(),'baterai-bess');
+      unit.position.set(4.18,.805,4.63+i*1.32);
+      unit.userData.bank=i;
+      g.add(unit);
     }
     for(let i=0;i<2;i++) {
       const x=3.64+i*.85,z=11.33,start=g.children.length;
@@ -1021,6 +1431,7 @@
   }
 
   function harbor(k,root) {
+    const builder=()=>meshBuilder(k.THREE);
     const g=k.group('Pelabuhan logistik',root);
     const deck=k.tag(k.group('',g),'dermaga');
     k.slab(deck,apron,[basin],.82,.77);
@@ -1152,25 +1563,8 @@
     const [rearX,rearZ]=sitePoint(610,447),rearAngle=-.13;
     for(let i=-1;i<=1;i++) container(g,rearX+i*1.11*Math.cos(rearAngle),.822,rearZ-i*1.11*Math.sin(rearAngle),rearAngle);
     function makeCargoMaterials(T) {
-      function makeDataTex(w,h,fill,srgb) {
-        const data=new Uint8Array(w*h*4);fill(data,w,h);
-        const tex=new T.DataTexture(data,w,h);
-        tex.flipY=false;tex.colorSpace=srgb?T.SRGBColorSpace:T.LinearSRGBColorSpace;
-        tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
-        tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
-      }
-      function makeCanvasTex(w,h,drawFn) {
-        if(typeof document==='undefined') return makeDataTex(16,16,(d)=>{d.fill(220);},true);
-        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-        drawFn(cv.getContext('2d'),w,h);
-        const tex=new T.CanvasTexture(cv);
-        tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;
-        tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
-        tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
-      }
-
       // Procedural maritime sky-horizon-ocean reflection map for crisp clearcoat, glass & bronze reflections.
-      const envMap=makeDataTex(128,64,(d,w,h)=>{
+      const envMap=dataTexture(T,128,64,(d,w,h)=>{
         for(let y=0;y<h;y++) {
           const el=1-2*(y+.5)/h;
           for(let x=0;x<w;x++) {
@@ -1193,7 +1587,7 @@
       envMap.mapping=T.EquirectangularReflectionMapping;
 
       // Dual Port/Starboard hull PBR baseColor, welded-plate normalMap & wet-sheen roughnessMap.
-      const hullBase=terminal=>makeCanvasTex(1024,512,(ctx,w,h)=>{
+      const hullBase=terminal=>canvasTexture(T,1024,512,(ctx,w,h)=>{
         const hh=h/2;
         for(let half=0;half<2;half++) {
           const yOff=half*hh,stbd=half===1;
@@ -1239,7 +1633,7 @@
           ctx.restore();
         }
       });
-      const hullNorm=makeDataTex(512,256,(d,w,h)=>{
+      const hullNorm=dataTexture(T,512,256,(d,w,h)=>{
         const hh=h/2;
         for(let y=0;y<h;y++) {
           const ly=(y%hh)/hh,sf=(ly*12)%1,hy=Math.sin(sf*Math.PI);
@@ -1254,7 +1648,7 @@
           }
         }
       },false);
-      const hullRough=makeDataTex(256,128,(d,w,h)=>{
+      const hullRough=dataTexture(T,256,128,(d,w,h)=>{
         const hh=h/2,rng=seeded(209);
         for(let y=0;y<h;y++) {
           const th=1-(y%hh)/hh,wl=Math.exp(-(((th-.385)/.05)**2));
@@ -1268,7 +1662,7 @@
       },false);
 
       // 4-band Deck, Hatch Covers, White Superstructure & Funnel/SOLAS Livery texture.
-      const deckSuperBase=makeCanvasTex(512,512,(ctx,w,h)=>{
+      const deckSuperBase=canvasTexture(T,512,512,(ctx,w,h)=>{
         ctx.fillStyle='#4c5a64';ctx.fillRect(0,0,w,h*.25);
         ctx.strokeStyle='rgba(25,32,38,0.28)';ctx.lineWidth=1;
         for(let i=0;i<16;i++){ctx.beginPath();ctx.moveTo(i*w/16,0);ctx.lineTo(i*w/16,h*.25);ctx.stroke();}
@@ -1294,7 +1688,7 @@
       });
 
       // Each 512 x 256 tile has a faded roof strip and a corrugated side panel.
-      const contBase=makeCanvasTex(1024,1024,ctx=>{
+      const contBase=canvasTexture(T,1024,1024,ctx=>{
         const weather=seeded(1206);
         finishes.forEach(([color,label],i)=>{
           ctx.save();ctx.translate((i%2)*512,Math.floor(i/2)*256);
@@ -1333,7 +1727,7 @@
       const bronzeMat=new T.MeshStandardMaterial({name:'Perunggu Baling-Baling',color:'#e0a856',metalness:.96,roughness:.14,envMap,envMapIntensity:1.85});
       const steelMat=new T.MeshStandardMaterial({name:'Baja Galvanis Kapal',color:'#c7d0d7',metalness:.88,roughness:.23,envMap,envMapIntensity:1.45});
       const darkMat=new T.MeshStandardMaterial({name:'Mesin Dek Kapal',color:'#26303a',metalness:.66,roughness:.35,envMap,envMapIntensity:1.1});
-      const emTex=makeDataTex(64,64,(d,w,h)=>{
+      const emTex=dataTexture(T,64,64,(d,w,h)=>{
         for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
           const c=y<32?(x<32?[255,38,38]:[24,242,116]):(x<32?[255,242,204]:[48,213,255]),o=(y*w+x)*4;
           d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;
@@ -1342,116 +1736,6 @@
       const emMat=new T.MeshStandardMaterial({name:'Lampu Navigasi Kapal',map:emTex,emissive:'#ffffff',emissiveMap:emTex,emissiveIntensity:1.15,roughness:.1});
 
       return {hullMaterial,dsMat,contMat,glassMat,bronzeMat,steelMat,darkMat,emMat};
-    }
-
-    function builder() {
-      const T=k.THREE;
-      const pos=[],norm=[],uv=[],idx=[];
-      function quad(p0,p1,p2,p3,u0,u1,u2,u3,n) {
-        if(!n) {
-          const ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2],bx=p3[0]-p0[0],by=p3[1]-p0[1],bz=p3[2]-p0[2];
-          let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz);
-          if(l<1e-11) {
-            const cx=p2[0]-p1[0],cy=p2[1]-p1[1],cz=p2[2]-p1[2];
-            nx=ay*cz-az*cy;ny=az*cx-ax*cz;nz=ax*cy-ay*cx;l=Math.hypot(nx,ny,nz);
-          }
-          if(l<1e-11) return;
-          n=[nx/l,ny/l,nz/l];
-        }
-        const b=pos.length/3;
-        pos.push(...p0,...p1,...p2,...p3);norm.push(...n,...n,...n,...n);
-        uv.push(...u0,...u1,...u2,...u3);idx.push(b,b+1,b+2,b,b+2,b+3);
-      }
-      function box(cx,cy,cz,sx,sy,sz,uvR=[0,0,1,1],opts={}) {
-        const hx=sx*.5,hy=sy*.5,hz=sz*.5,ts=opts.topScale||[1,1],to=opts.topOffset||[0,0];
-        const tx=hx*ts[0],tz=hz*ts[1];
-        const pts=[[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz],[-tx+to[0],hy,-tz+to[1]],[tx+to[0],hy,-tz+to[1]],[tx+to[0],hy,tz+to[1]],[-tx+to[0],hy,tz+to[1]]];
-        const rx=opts.rotX||0,ry=opts.rotY||0,rz=opts.rotZ||0;
-        for(const p of pts) {
-          if(rx){const c=Math.cos(rx),s=Math.sin(rx),y=p[1]*c-p[2]*s;p[2]=p[1]*s+p[2]*c;p[1]=y;}
-          if(rz){const c=Math.cos(rz),s=Math.sin(rz),x=p[0]*c-p[1]*s;p[1]=p[0]*s+p[1]*c;p[0]=x;}
-          if(ry){const c=Math.cos(ry),s=Math.sin(ry),x=p[0]*c+p[2]*s;p[2]=-p[0]*s+p[2]*c;p[0]=x;}
-          p[0]+=cx;p[1]+=cy;p[2]+=cz;
-        }
-        const [u0,v0,u1,v1]=uvR,[tu0,tv0,tu1,tv1]=opts.topUv||uvR;
-        for(const [i0,i1,i2,i3] of [[3,2,6,7],[1,0,4,5],[2,1,5,6],[0,3,7,4]]) quad(pts[i0],pts[i1],pts[i2],pts[i3],[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
-        quad(pts[7],pts[6],pts[5],pts[4],[tu0,tv1],[tu1,tv1],[tu1,tv0],[tu0,tv0]);
-        if(!opts.skipBottom) quad(pts[0],pts[1],pts[2],pts[3],[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
-      }
-      function cyl(p0,p1,r0,r1=r0,segs=12,uvR=[0,0,1,1],scaleZ=1,caps=true) {
-        const ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2],len=Math.hypot(ax,ay,az);
-        if(len<1e-8) return;
-        const wx=ax/len,wy=ay/len,wz=az/len,vert=Math.abs(wy)>=.92;
-        let ux=vert?wy:wz,uy=vert?-wx:0,uz=vert?0:-wx,ul=Math.hypot(ux,uy,uz);ux/=ul;uy/=ul;uz/=ul;
-        const vx=wy*uz-wz*uy,vy=wz*ux-wx*uz,vz=wx*uy-wy*ux;
-        const [u0,v0,u1,v1]=uvR,slope=(r0-r1)/len,base=pos.length/3;
-        for(let j=0;j<2;j++) {
-          const c=j?p1:p0,rad=j?r1:r0,vv=j?v0:v1;
-          for(let i=0;i<=segs;i++) {
-            const ang=i/segs*tau,ca=Math.cos(ang),sa=Math.sin(ang),sz=sa*scaleZ;
-            pos.push(c[0]+rad*(ca*ux+sz*vx),c[1]+rad*(ca*uy+sz*vy),c[2]+rad*(ca*uz+sz*vz));
-            const nrx=ca*ux+(sa/scaleZ)*vx,nry=ca*uy+(sa/scaleZ)*vy,nrz=ca*uz+(sa/scaleZ)*vz;
-            let nx=nrx+slope*wx,ny=nry+slope*wy,nz=nrz+slope*wz,nl=Math.hypot(nx,ny,nz)||1;
-            norm.push(nx/nl,ny/nl,nz/nl);uv.push(u0+(i/segs)*(u1-u0),vv);
-          }
-        }
-        const st=segs+1;
-        for(let i=0;i<segs;i++) {const a=base+i,b=a+1,c=a+st+1,d=a+st;idx.push(a,b,c,a,c,d);}
-        if(caps) {
-          const um=(u0+u1)*.5,vm=(v0+v1)*.5;
-          for(const [end,c,rad,sgn] of [[0,p0,r0,-1],[1,p1,r1,1]]) if(rad>1e-5) {
-            const ci=pos.length/3;pos.push(...c);norm.push(sgn*wx,sgn*wy,sgn*wz);uv.push(um,vm);
-            const rb=pos.length/3;
-            for(let i=0;i<=segs;i++) {
-              const ang=i/segs*tau,ca=Math.cos(ang),sa=Math.sin(ang)*scaleZ;
-              pos.push(c[0]+rad*(ca*ux+sa*vx),c[1]+rad*(ca*uy+sa*vy),c[2]+rad*(ca*uz+sa*vz));
-              norm.push(sgn*wx,sgn*wy,sgn*wz);uv.push(um,vm);
-            }
-            for(let i=0;i<segs;i++) idx.push(ci,rb+(end?i:i+1),rb+(end?i+1:i));
-          }
-        }
-      }
-      function sphere(cx,cy,cz,rx,ry,rz,us=14,vs=9,uvR=[0,0,1,1]) {
-        const [u0,v0,u1,v1]=uvR,base=pos.length/3;
-        for(let j=0;j<=vs;j++) {
-          const tv=j/vs,phi=tv*Math.PI,sp=Math.sin(phi),cp=Math.cos(phi);
-          for(let i=0;i<=us;i++) {
-            const tu=i/us,th=tu*tau,lx=sp*Math.cos(th),ly=cp,lz=sp*Math.sin(th);
-            pos.push(cx+rx*lx,cy+ry*ly,cz+rz*lz);
-            const nx=lx/rx,ny=ly/ry,nz=lz/rz,nl=Math.hypot(nx,ny,nz)||1;
-            norm.push(nx/nl,ny/nl,nz/nl);uv.push(u0+tu*(u1-u0),v0+tv*(v1-v0));
-          }
-        }
-        const st=us+1;
-        for(let j=0;j<vs;j++) for(let i=0;i<us;i++) {const a=base+j*st+i;idx.push(a,a+1,a+st,a+1,a+st+1,a+st);}
-      }
-      function torus(cx,cy,cz,R,r,ms=14,ns=7,axis='z',uvR=[0,0,1,1]) {
-        const [u0,v0,u1,v1]=uvR,base=pos.length/3;
-        for(let i=0;i<=ms;i++) {
-          const tu=i/ms,a=tu*tau,ca=Math.cos(a),sa=Math.sin(a);
-          for(let j=0;j<=ns;j++) {
-            const tv=j/ns,b=tv*tau,cb=Math.cos(b),sb=Math.sin(b),rr=R+r*cb;
-            let px=rr*ca,py=rr*sa,pz=r*sb,nx=cb*ca,ny=cb*sa,nz=sb;
-            if(axis==='y'){[py,pz]=[pz,-py];[ny,nz]=[nz,-ny];}
-            pos.push(cx+px,cy+py,cz+pz);norm.push(nx,ny,nz);
-            uv.push(u0+tu*(u1-u0),v0+tv*(v1-v0));
-          }
-        }
-        const st=ns+1;
-        for(let i=0;i<ms;i++) for(let j=0;j<ns;j++) {const a=base+i*st+j,b=a+st;idx.push(a,b,b+1,a,b+1,a+1);}
-      }
-      function mesh(parentGroup,mat,name) {
-        if(!idx.length) return null;
-        const geo=new T.BufferGeometry();
-        geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-        geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
-        geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-        geo.setIndex(idx);
-        const m=new T.Mesh(geo,mat);
-        m.name=name;m.castShadow=m.receiveShadow=true;m.userData.pbr=true;
-        parentGroup.add(m);return m;
-      }
-      return {pos,norm,uv,idx,quad,box,cyl,sphere,torus,mesh};
     }
 
     function detailedCargoVessel(parent,a,b,terminal=false) {
@@ -2065,6 +2349,7 @@
     let circuit,chargeRoutes;
     root.traverse(node=>{
       const {trafficPhase,chargeTrip,charging}=node.userData;
+      if(node.userData.motion==='heave'||node.userData.motion==='wake') waveTracks(T,node,times,tracks);
       if(node.userData.shoreJoint) tracks.push(shoreTrack(T,node,times));
       if(node!==root && (trafficPhase!==undefined || chargeTrip)) {
         if(chargeTrip) chargeRoutes??=chargingRoutes(T);else circuit??=trafficCircuit(T);
@@ -2131,9 +2416,20 @@
   }
   const motionCache=new WeakMap();
   const flowDuration=12, flowAccent='#1a78c2', flowIdle='#f1efea', waveLength=1.86;
+  const flowTime=time=>((time%flowDuration)+flowDuration)%flowDuration;
+  const dischargeAt=6.55;
+  const branchArrival=bank=>3.49+bank*.16;
+  // Both the live gauges and glTF animation follow the conduit clock.
+  const chargeTimes=Array.from({length:5},(_,bank)=>[
+    0,branchArrival(bank),dischargeAt-.45+bank*.08,dischargeAt+bank*.08,flowDuration-.28,flowDuration
+  ]);
+  function batteryCharge(bank,time) {
+    const t=flowTime(time),[,start,full,reverse,low]=chargeTimes[bank];
+    return .23+.77*(range(t,start,full)-range(t,reverse,low));
+  }
   function flowState(data,time) {
-    const t=((time%flowDuration)+flowDuration)%flowDuration;
-    return {t,head:range(t,data.from,data.to),dir:data.storage && t>=6.55?-1:1};
+    const t=flowTime(time);
+    return {t,head:range(t,data.from,data.to),dir:data.storage && t>=dischargeAt?-1:1};
   }
   function flowMaterial(T,data) {
     const material=new T.MeshStandardMaterial({name:'Konduit maket putih',color:flowIdle,roughness:.72});
@@ -2227,9 +2523,9 @@
     const inv2=at(4.49,11.33);
     line('Inverter ke bus',[inv,inv2,at(5.44,11.33),at(5.44,2.09,1.10),knee(solarPort,2.09),solarPort],[1.55,2.65]);
     line('Bus ke penyimpanan',[storagePort,knee(storagePort,1.80),at(3.26,1.80,1.10),at(3.26,9.91)],[2.75,3.85],.080,true);
-    for(let i=0;i<5;i++) {
+    for(let i=0;i<chargeTimes.length;i++) {
       const z=4.63+i*1.32;
-      line('Cabang baterai '+(i+1),[at(3.26,z),at(4.18,z,1.05)],[3.12+i*.14,3.49+i*.16],.060,true);
+      line('Cabang baterai '+(i+1),[at(3.26,z),at(4.18,z,1.05)],[3.12+i*.14,branchArrival(i)],.060,true);
     }
     line('Pembangkit timur ke kolektor',[at(15.7,1.0),at(15.7,-.49),at(12,-.49)],[5.15,5.72]);
     const east=new T.Vector3(bus.x+.76,1.06,bus.z);
@@ -2278,8 +2574,9 @@
   }
   function flowRuns(T,root) {
     if(!motionCache.has(root)) {
-      const runs=[];
+      const runs=[],gauges=[];
       root.traverse(mesh=>{
+        if(mesh.userData.charge) gauges.push(mesh);
         if(!mesh.userData.flow) return;
         if(!mesh.flowUniforms) {
           const {material,u}=flowMaterial(T,mesh.userData.flow);
@@ -2287,12 +2584,14 @@
         }
         runs.push(mesh);
       });
-      motionCache.set(root,runs);
+      motionCache.set(root,{runs,gauges});
     }
     return motionCache.get(root);
   }
   function updateEnergyFlow(T,root,time) {
-    for(const mesh of flowRuns(T,root)) {
+    const {runs,gauges}=flowRuns(T,root);
+    for(const strip of gauges) strip.scale.x=batteryCharge(strip.parent.userData.bank,time);
+    for(const mesh of runs) {
       const {t,head,dir}=flowState(mesh.userData.flow,time),u=mesh.flowUniforms;
       u.front.value=head*1.004-.002;u.clock.value=t;u.sign.value=dir;
     }
@@ -2300,6 +2599,7 @@
   function createEnergyIsland(T) {
     const k=workshop(T),root=k.group('Pulau Energi'),rng=seeded(2031);
     terrain(k,root,rng);roads(k,root);solar(k,root);urban(k,root);wind(k,root);
+    waveConverter(k,root);
     industry(k,root);harbor(k,root);chargingArea(k,root);vegetation(k,root,rng);k.bake(root);
     // Widen installed footprints and their setbacks while keeping equipment at its authored size.
     // Nested cargo stays aboard its vessel; street furniture stays with its building.
@@ -2331,6 +2631,7 @@
     if(id==='gedung-kantor') return createOfficeBuilding(T);
     const k=workshop(T),root=k.group('Peralatan');
     if(id==='pohon' || id==='palem') tree(k,root,0,0,0,1,id==='palem',.4);
+    else if(id==='konverter-gelombang') waveConverter(k,root);
     else if(id==='turbin-angin') wind(k,root);
     else if(['meja-panel-surya','baterai-bess','inverter'].includes(id)) solar(k,root);
     else if(['transformator','unit-pembangkit','tangki-bola','tangki-hidrogen','tangki-tes',
@@ -2338,8 +2639,11 @@
     else if(['stasiun-pengisian','kanopi-parkir','mobil'].includes(id)) chargingArea(k,root);
     else if(['menara-kota','gedung-layanan'].includes(id)) urban(k,root);
     else harbor(k,root);
-    const unit=sampleAsset(root,id);k.bake(unit);return unit;
+    const unit=sampleAsset(root,id);
+    k.bake(unit);
+    if(id==='baterai-bess') updateEnergyFlow(T,unit,0);
+    return unit;
   }
   const sceneEye=[eye[0]*siteScale,.82+(eye[1]-.82)*siteScale,eye[2]*siteScale];
-  globalThis.ArdianAssets={createEnergyIsland,createEquipment,createOfficeBuilding,sampleAsset,createOperationsClip,createWindowLights,updateEnergyFlow,flowState,flowDuration,flowAccent,flowIdle,waveLength,catalog,siteScale,referenceView:{eye:sceneEye,target:[0,.82,3*siteScale],focalLength:lens}};
+  globalThis.ArdianAssets={createEnergyIsland,createEquipment,createOfficeBuilding,sampleAsset,createOperationsClip,createWindowLights,updateEnergyFlow,batteryCharge,chargeTimes,flowState,flowDuration,flowAccent,flowIdle,waveLength,catalog,siteScale,referenceView:{eye:sceneEye,target:[0,.82,3*siteScale],focalLength:lens}};
 })();

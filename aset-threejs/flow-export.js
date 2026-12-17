@@ -3,9 +3,15 @@
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   function prepareEnergyFlowExport(T,root) {
-    const runs=[];root.traverse(o=>{if(o.userData.flow) runs.push(o);});
-    if(!runs.length) return null;
-    const A=ArdianAssets,phases=8,tracks=[];
+    const A=ArdianAssets,phases=8,tracks=[],runs=[];
+    root.traverse(o=>{
+      if(o.userData.flow) runs.push(o);
+      if(!o.userData.charge) return;
+      const bank=o.parent.userData.bank,seconds=A.chargeTimes[bank];
+      const scale=seconds.flatMap(t=>[A.batteryCharge(bank,t),1,1]);
+      tracks.push(new T.VectorKeyframeTrack(o.uuid+'.scale',seconds,scale));
+    });
+    if(!runs.length && !tracks.length) return null;
     const paint=(color,emission)=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:emission,roughness:.72});
     const idle=paint(A.flowIdle,0),active=paint(A.flowAccent,.55),bright=paint(A.flowAccent,2.4);
     idle.name='Karton putih · siaga';active.name='Biru · jalur aktif';bright.name='Biru · pulsa';

@@ -3,7 +3,7 @@
   // Each view follows an installed unit. Distance and direction are in island world units.
   const stops = {
     about:      {anchor:'Menara perkantoran 02', lift:2.05, direction:[7,5,13], distance:15},
-    experience: {anchor:'Kontainer baterai BESS 03', lift:.65, direction:[5,8,12], distance:14},
+    experience: {anchor:'Kontainer baterai BESS 03', lift:.51, direction:[7,7.8,12], distance:10.4},
     projects:   {anchor:'Meja panel surya 08', lift:.55, direction:[4,10,12], distance:20},
     thesis:     {anchor:'Derek pelabuhan 02', lift:2.0, direction:[-13.5,8.8,1.7], distance:16},
     skills:     {anchor:'Transformator daya 01', lift:.9, direction:[-4,5,9], distance:9.5},
@@ -61,8 +61,8 @@
       const aspect=width/height, portrait=!!panel && width<=900 && height>width;
       const stop=stops[active], anchor=stop && model.getObjectByName(stop.anchor);
       if (!anchor) {
-        // Match the original overview lens, with room below the panel on phones.
-        const view=ArdianAssets.referenceView, halfHeight=Math.max(615,1325/aspect);
+        // Keep the offshore buoy above the lower edge even on ultrawide screens.
+        const view=ArdianAssets.referenceView, halfHeight=Math.max(720,1325/aspect);
         destination.fov=T.MathUtils.radToDeg(2*Math.atan(halfHeight/view.focalLength));
         destination.eye.fromArray(view.eye);
         destination.target.fromArray(view.target);
