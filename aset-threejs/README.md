@@ -21,7 +21,7 @@ Pada tur web, lampu di delapan gedung berubah per ruang. Kaca tetap di tempatnya
 
 Di bagian **Pengalaman**, lima kabinet BESS berbagi geometri dan tekstur. Indikator biru di atap dan bagian depan mengikuti siklus aliran energi 12 detik. Indikator menunjukkan ilustrasi pengisian dan pelepasan daya. Angkanya tidak berasal dari pengukuran.
 
-Di kanan bawah panorama terdapat pelampung konverter energi gelombang yang bentuknya terinspirasi [CorPower C4](https://corpowerocean.com/corpower-ocean-announces-wave-energy-breakthrough/). Gerak vertikal, kemiringan, dan buih mengikuti siklus animasi 24 detik. Dimensi dan gerak disesuaikan untuk diorama.
+Di kanan bawah panorama terdapat lima konverter energi gelombang (WEC) dalam formasi 2–2–1. Bentuk pelampung terinspirasi [CorPower C4](https://corpowerocean.com/corpower-ocean-announces-wave-energy-breakthrough/). Kelima unit memakai geometri yang sama dengan skala 44% dari model tunggal. Setiap pelampung bergerak naik turun dan miring dengan jeda berbeda dalam siklus 24 detik. Jalur biru di permukaan laut menggambarkan interkoneksi antarpelampung dan aliran daya melalui pengumpul lepas pantai menuju kolektor di darat dan transformator pulau.
 
 Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. Untuk mengubah sudut kamera, sesuaikan unit acuan, ketinggian, arah, dan jarak di `viewer.js`.
 
@@ -30,7 +30,7 @@ Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. 
 Tur dan film interaktif memakai `model.js`. Dua model terpisah berikut mengikuti tampilan tur terbaru. File pulau lengkap, arsip ZIP, dan video MP4 tetap merupakan ekspor sebelumnya.
 
 - [baterai-bess.glb](model-3d/baterai-bess.glb) memuat kabinet dan klip pengisian biru.
-- [konverter-gelombang.glb](model-3d/konverter-gelombang.glb) memuat pelampung, tambatan, dan klip gerak ombak.
+- [konverter-gelombang.glb](model-3d/konverter-gelombang.glb) memuat satu pelampung, tambatan, dan klip gerak ombak.
 
 - `model-3d/pulau-energi.glb` berisi pulau lengkap dengan klip animasi **Pola lampu jendela**, **Putaran turbin**, **Aliran energi**, dan **Operasi pelabuhan**. Klip terakhir juga tersedia di `derek.glb` dan `forklift.glb` untuk gerakan masing-masing alat.
 - `model-3d/jaringan-energi.glb` berisi jaringan pipa dan animasi pulsa secara terpisah.

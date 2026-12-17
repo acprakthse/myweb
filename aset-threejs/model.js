@@ -900,8 +900,6 @@
   // stays at the waterline; only the float heaves above the mooring.
   function waveConverter(k,root) {
     const T=k.THREE,unit=k.tag(k.group('',root),'konverter-gelombang');
-    unit.position.set(15.85,-.12,15.12);
-    unit.rotation.y=-.72;
     const buoy=k.group('Pelampung WEC',unit);
     buoy.userData.motion='heave';
     const gold='#f5b31c',amber='#dc8011',navy='#11345a',steel='#a2b1b6';
@@ -991,12 +989,31 @@
     return unit;
   }
 
+  // Near-shore pair, staggered middle pair and the seaward point.
+  const waveSites=[[12.02,14.49],[16.03,13.46],[13.36,15.08],[17.55,14.23],[14.97,15.53]];
+  function waveFarm(k,root) {
+    const farm=k.group('Ladang energi gelombang',root);
+    const first=waveConverter(k,farm);
+    // Bake once before cloning so all five installations share the same buffers.
+    k.bake(first);
+    waveSites.forEach(([x,z],i)=>{
+      const unit=i===0?first:k.tag(first.clone(),'konverter-gelombang');
+      if(i)farm.add(unit);
+      // The two inshore floats sit on the higher band of shallow water.
+      unit.position.set(x,i<2 ? .008 : -.092,z);
+      unit.rotation.y=-.72+.06*Math.sin(i*2);
+      unit.scale.setScalar(.44);
+      unit.userData.waveDelay=(15.53-z)*.82+(x-14.97)*.13;
+    });
+  }
+
   function waveTracks(T,node,times,tracks) {
+    const delay=node.parent.userData.waveDelay||0;
     const heave=node.userData.motion==='heave',values=[],rotations=[];
     const e=new T.Euler(),q=new T.Quaternion();
     for(const t of times) {
       // Integer harmonics close the loop exactly while giving successive swells different heights.
-      const phase=tau*t/workDuration,roll=Math.sin(5*phase),swell=Math.sin(7*phase+.58);
+      const phase=tau*(t-delay)/workDuration,roll=Math.sin(5*phase),swell=Math.sin(7*phase+.58);
       if(heave) {
         values.push(.028*roll,.175*roll+.065*swell,.039*Math.cos(5*phase));
         e.set(.023*Math.cos(5*phase),0,.032*Math.cos(5*phase+.4)+.012*swell);
@@ -2463,7 +2480,7 @@
     const unit=(name)=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
     const ground=root.getObjectByName('Pantai dan perbukitan mesh');
     const ray=new T.Raycaster();root.updateMatrixWorld(true);
-    function draped(points) {
+    function draped(points,floor=.82,clearance=.12) {
       const result=[];
       for(let j=1;j<points.length;j++) {
         const a=points[j-1],b=points[j],n=Math.max(1,Math.ceil(a.distanceTo(b)/.95));
@@ -2471,7 +2488,7 @@
           const p=a.clone().lerp(b,i/n);
           ray.set(new T.Vector3(p.x,20,p.z),new T.Vector3(0,-1,0));
           const hit=ray.intersectObject(ground,false)[0];
-          p.y=Math.max(.82,hit?hit.point.y:.82)+.12;result.push(p);
+          p.y=Math.max(floor,hit?hit.point.y:floor)+clearance;result.push(p);
         }
       }
       return result;
@@ -2568,8 +2585,25 @@
     fitting('Kotak pengumpul daya industri',collector,.27,.39,.28);
     line('Ekspander A-CAES ke kolektor',[expander,tray(expander,8.45),collector],[5.45,6.20],.064);
     line('Fuel cell ke kolektor',[fuelCell,tray(fuelCell,8.45),collector],[5.20,6.12],.064);
-    line('Kolektor generator ke bus',[collector,at(11.56,8.45,-.52),at(11.56,3.80,-.52),
-      at(12,-.49,-.52),at(12,-.49)],[6.12,6.55],.079);
+    // Show the array cables just above the sea as a schematic overlay.
+    // The power pulses travel from the outer unit to the two inshore taps.
+    const taps=waveSites.map(([x,z])=>at(x,z,.055));
+    const hub=at(14.31,12.91,.074);
+    fitting('Pengumpul daya gelombang',hub,.33,.18,.33,foam);
+    function link(from,to,start,end) {
+      const name='WEC '+(from+1)+' ke '+(to===null?'pengumpul':'WEC '+(to+1));
+      line(name,[taps[from],to===null?hub:taps[to]],[start,end],.048);
+    }
+    link(4,2,.04,.44);link(4,3,.04,.44);
+    link(2,0,.44,.85);link(2,1,.44,.85);link(3,1,.44,.85);
+    link(0,null,.85,1.32);link(1,null,.85,1.32);
+    const landing=draped([hub,at(11.56,10.82)],0,.085);
+    // Cross the raised coastal road at the same height as the plant conduits.
+    landing.push(at(11.56,10.54));
+    line('WEC ke kolektor',[...landing,collector],[1.32,2.08],.068);
+    // Surface the existing shared feeder between the plant pads and the substation.
+    line('Kolektor generator ke bus',[collector,at(11.56,3.34),at(9.52,3.34),
+      at(9.52,.66,1.06),east],[2.08,2.74],.079);
     return network;
   }
   function flowRuns(T,root) {
@@ -2599,8 +2633,8 @@
   function createEnergyIsland(T) {
     const k=workshop(T),root=k.group('Pulau Energi'),rng=seeded(2031);
     terrain(k,root,rng);roads(k,root);solar(k,root);urban(k,root);wind(k,root);
-    waveConverter(k,root);
     industry(k,root);harbor(k,root);chargingArea(k,root);vegetation(k,root,rng);k.bake(root);
+    waveFarm(k,root);
     // Widen installed footprints and their setbacks while keeping equipment at its authored size.
     // Nested cargo stays aboard its vessel; street furniture stays with its building.
     function spread(node) {
