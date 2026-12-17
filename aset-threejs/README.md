@@ -21,7 +21,7 @@ Pada tur web, lampu di delapan gedung berubah per ruang. Kaca tetap di tempatnya
 
 Di bagian **Pengalaman**, lima kabinet BESS berbagi geometri dan tekstur. Indikator biru di atap dan bagian depan mengikuti siklus aliran energi 12 detik. Indikator menunjukkan ilustrasi pengisian dan pelepasan daya. Angkanya tidak berasal dari pengukuran.
 
-Di kanan bawah panorama terdapat lima konverter energi gelombang (WEC) dalam formasi 2–2–1. Bentuk pelampung terinspirasi [CorPower C4](https://corpowerocean.com/corpower-ocean-announces-wave-energy-breakthrough/). Kelima unit memakai geometri yang sama dengan skala 44% dari model tunggal. Setiap pelampung bergerak naik turun dan miring dengan jeda berbeda dalam siklus 24 detik. Jalur biru di permukaan laut menggambarkan interkoneksi antarpelampung dan aliran daya melalui pengumpul lepas pantai menuju kolektor di darat dan transformator pulau.
+Di kanan bawah panorama terdapat lima konverter energi gelombang (WEC) dalam formasi 2–2–1. Bentuk pelampung terinspirasi [CorPower C4](https://corpowerocean.com/corpower-ocean-announces-wave-energy-breakthrough/). Kelima unit memakai geometri yang sama dengan skala 44% dari model tunggal. Setiap pelampung bergerak naik turun dan miring dengan jeda berbeda dalam siklus 24 detik. Jaringan WEC memakai topologi bintang. Setiap pelampung memiliki satu kabel langsung ke gardu lepas pantai (*offshore substation*, OSS). Animasi biru memperlihatkan aliran daya dari kelima WEC ke gardu, lalu melalui satu kabel ekspor menuju kolektor di darat dan transformator pulau.
 
 Tautan langsung seperti `index.html#thesis` membuka panel dan lokasi yang sama. Untuk mengubah sudut kamera, sesuaikan unit acuan, ketinggian, arah, dan jarak di `viewer.js`.
 

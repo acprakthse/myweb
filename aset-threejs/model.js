@@ -989,6 +989,62 @@
     return unit;
   }
 
+  // Fixed jacket at the former wave farm collection point. Bake the entire station as one mesh.
+  function offshoreSubstation(k,root) {
+    const g=k.group('Gardu lepas pantai',root);
+    g.position.set(14.31,0,12.91);
+    g.userData.siteAssembly=true;
+    const {box,cyl,beam}=k;
+    const yellow='#ffb41c',navy='#153957',steel='#9cafb9',blue='#16749b',white='#eef3ed';
+    for(const side of [-1,1]) {
+      const x=side*.71;
+      for(const z of [-.47,.47]) {
+        cyl(g,yellow,x,.12,z,.089,.069,1.21,8);
+        cyl(g,navy,x,.095,z,.094,.094,.135,8);
+        beam(g,yellow,[x,.14,z],[x,.68,-z],.028);
+        beam(g,yellow,[x,.14,z],[-x,.68,z],.028);
+      }
+    }
+    cyl(g,navy,0,.28,0,.165,.165,.8,10);
+    cyl(g,steel,0,.12,0,.193,.193,.095,10);
+    box(g,yellow,0,.714,0,1.97,.15,1.42);
+    box(g,navy,0,.807,0,2.01,.052,1.46);
+    // Switchgear building, roof vents and a navigation light.
+    box(g,white,-.37,1.16,-.055,.91,.66,.95);
+    box(g,blue,-.37,1.46,-.055,.93,.13,.97);
+    box(g,white,-.37,1.552,-.055,1,.065,1.02);
+    box(g,navy,-.83,1.113,.168,.02,.555,.29);
+    box(g,steel,-.844,1.11,.168,.015,.52,.255);
+    box(g,navy,-.855,1.206,.168,.016,.115,.168);
+    for(let i=0;i<6;i++)box(g,steel,-.84,1.01+i*.052,-.217,.038,.029,.29);
+    plantPlate(k,g,'OSS',-.37,1.225,.435,.565);
+    for(const x of [-.61,-.25]) {
+      box(g,steel,x,1.627,-.19,.28,.085,.32);
+      cyl(g,navy,x,1.68,-.19,.102,.102,.029,10);
+    }
+    cyl(g,steel,-.72,1.855,.26,.026,.015,.55,8);
+    cyl(g,'#e54932',-.72,2.145,.26,.043,.035,.075,8);
+    lampAt(g,-.72,2.18,.26,.19,'#ff524b');
+    lampAt(g,-.37,1.41,.47,.34,'#ffe3ae');
+    // Open transformer bay with cooling fins and three insulated terminals.
+    box(g,'#78908c',.48,1.06,.055,.58,.43,.55);
+    for(let i=0;i<7;i++)box(g,P.slate,.24+i*.08,1.035,.055,.035,.33,.7);
+    for(const x of [.29,.48,.67]) {
+      cyl(g,P.wood,x,1.407,.08,.036,.024,.27,8);
+      for(let i=0;i<3;i++)cyl(g,'#945140',x,1.32+i*.078,.08,.062,.042,.042,8);
+      cyl(g,steel,x,1.56,.08,.022,.022,.07,6);
+    }
+    for(const side of [-1,1]) {
+      const x=side*.95,z=side*.68;
+      for(const px of [-.95,-.48,0,.48,.95])box(g,yellow,px,.95,z,.024,.24,.024);
+      box(g,yellow,x,.95,0,.024,.24,.024);
+      for(const y of [.95,1.07]) {
+        box(g,yellow,0,y,z,1.92,.021,.021);
+        box(g,yellow,x,y,0,.021,.021,1.36);
+      }
+    }
+  }
+
   // Near-shore pair, staggered middle pair and the seaward point.
   const waveSites=[[12.02,14.49],[16.03,13.46],[13.36,15.08],[17.55,14.23],[14.97,15.53]];
   function waveFarm(k,root) {
@@ -2585,22 +2641,19 @@
     fitting('Kotak pengumpul daya industri',collector,.27,.39,.28);
     line('Ekspander A-CAES ke kolektor',[expander,tray(expander,8.45),collector],[5.45,6.20],.064);
     line('Fuel cell ke kolektor',[fuelCell,tray(fuelCell,8.45),collector],[5.20,6.12],.064);
-    // Show the array cables just above the sea as a schematic overlay.
-    // The power pulses travel from the outer unit to the two inshore taps.
-    const taps=waveSites.map(([x,z])=>at(x,z,.055));
-    const hub=at(14.31,12.91,.074);
-    fitting('Pengumpul daya gelombang',hub,.33,.18,.33,foam);
-    function link(from,to,start,end) {
-      const name='WEC '+(from+1)+' ke '+(to===null?'pengumpul':'WEC '+(to+1));
-      line(name,[taps[from],to===null?hub:taps[to]],[start,end],.048);
-    }
-    link(4,2,.04,.44);link(4,3,.04,.44);
-    link(2,0,.44,.85);link(2,1,.44,.85);link(3,1,.44,.85);
-    link(0,null,.85,1.32);link(1,null,.85,1.32);
-    const landing=draped([hub,at(11.56,10.82)],0,.085);
+    // Five independent radial feeders meet at the station's central riser.
+    const hub=unit('Gardu lepas pantai');hub.y=.08;
+    waveSites.forEach(([x,z],i)=>{
+      const route=[at(x,z,.055)];
+      // Clear the jacket legs and pass the outer eastern feeder seaward of WEC 2.
+      if(i===0)route.push(at(13.18,13.35,.055));
+      if(i===3)route.push(at(16.22,14.42,.055),at(15.49,14.17,.055));
+      line('WEC '+(i+1)+' ke gardu lepas pantai',[...route,hub],[.04,1.32],.048);
+    });
+    const landing=[hub,...draped([at(13.58,12.11),at(11.56,10.82)],0,.085)];
     // Cross the raised coastal road at the same height as the plant conduits.
     landing.push(at(11.56,10.54));
-    line('WEC ke kolektor',[...landing,collector],[1.32,2.08],.068);
+    line('Gardu lepas pantai ke kolektor',[...landing,collector],[1.32,2.08],.068);
     // Surface the existing shared feeder between the plant pads and the substation.
     line('Kolektor generator ke bus',[collector,at(11.56,3.34),at(9.52,3.34),
       at(9.52,.66,1.06),east],[2.08,2.74],.079);
@@ -2633,7 +2686,8 @@
   function createEnergyIsland(T) {
     const k=workshop(T),root=k.group('Pulau Energi'),rng=seeded(2031);
     terrain(k,root,rng);roads(k,root);solar(k,root);urban(k,root);wind(k,root);
-    industry(k,root);harbor(k,root);chargingArea(k,root);vegetation(k,root,rng);k.bake(root);
+    industry(k,root);harbor(k,root);chargingArea(k,root);vegetation(k,root,rng);
+    offshoreSubstation(k,root);k.bake(root);
     waveFarm(k,root);
     // Widen installed footprints and their setbacks while keeping equipment at its authored size.
     // Nested cargo stays aboard its vessel; street furniture stays with its building.
